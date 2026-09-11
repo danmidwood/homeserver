@@ -72,3 +72,30 @@
     groups: docker
     append: true
 
+- name: Install the image prune unit
+  ansible.builtin.copy:
+    src: docker-prune.service
+    dest: /etc/systemd/system/docker-prune.service
+    owner: root
+    group: root
+    mode: '0644'
+  notify: Reload systemd for docker
+
+- name: Install the image prune timer
+  ansible.builtin.copy:
+    src: docker-prune.timer
+    dest: /etc/systemd/system/docker-prune.timer
+    owner: root
+    group: root
+    mode: '0644'
+  notify: Reload systemd for docker
+
+- name: Flush handlers so systemd sees the units before the timer is enabled
+  ansible.builtin.meta: flush_handlers
+
+- name: Enable and start the image prune timer
+  ansible.builtin.systemd:
+    name: docker-prune.timer
+    enabled: true
+    state: started
+    daemon_reload: true

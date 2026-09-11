@@ -51,18 +51,24 @@ groups:
           summary: "{{ $labels.mountpoint }} has under 15% free"
           description: "{{ $labels.mountpoint }} on {{ $labels.instance }} is at {{ $value | humanizePercentage }} free. A full /var stops Docker and journald writing, which takes the services down."
 
+      # The window is 24 hours, not six. Pulling container images drops free
+      # space in a step, and a least-squares fit over six hours reads a single
+      # 3 GB pull as a trend steep enough to exhaust the disk within days. Over
+      # a day that same step is a gentle slope. /var has VarSpaceCritical for
+      # the acute case, so this one is free to be the slow-trend alert it was
+      # meant to be.
       - alert: DiskWillFillSoon
         expr: |
           predict_linear(
-            node_filesystem_avail_bytes{fstype!~"tmpfs|ramfs|overlay|squashfs",mountpoint!="/mnt/seagate"}[6h],
+            node_filesystem_avail_bytes{fstype!~"tmpfs|ramfs|overlay|squashfs",mountpoint!="/mnt/seagate"}[24h],
             4 * 24 * 3600
           ) < 0
-        for: 1h
+        for: 6h
         labels:
           severity: warning
         annotations:
           summary: "{{ $labels.mountpoint }} is projected to fill within 4 days"
-          description: "Based on the last 6 hours of usage, {{ $labels.mountpoint }} on {{ $labels.instance }} runs out of space within 4 days."
+          description: "Based on the last 24 hours of usage, {{ $labels.mountpoint }} on {{ $labels.instance }} runs out of space within 4 days."
 
       - alert: MemoryPressure
         expr: |

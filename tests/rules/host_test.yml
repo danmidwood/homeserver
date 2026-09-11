@@ -260,11 +260,11 @@ tests:
   - interval: 1m
     input_series:
       - series: 'node_filesystem_avail_bytes{instance="xps",job="node",device="/dev/sda2",fstype="ext4",mountpoint="/mnt/storage"}'
-        values: '57200-10x420'
+        values: '57200-10x1500'
       - series: 'node_filesystem_size_bytes{instance="xps",job="node",device="/dev/sda2",fstype="ext4",mountpoint="/mnt/storage"}'
-        values: '200000+0x420'
+        values: '200000+0x1500'
     alert_rule_test:
-      - eval_time: 421m
+      - eval_time: 1441m
         alertname: DiskWillFillSoon
         exp_alerts:
           - exp_labels:
@@ -276,11 +276,11 @@ tests:
               mountpoint: /mnt/storage
             exp_annotations:
               summary: "/mnt/storage is projected to fill within 4 days"
-              description: "Based on the last 6 hours of usage, /mnt/storage on xps runs out of space within 4 days."
-      - eval_time: 421m
+              description: "Based on the last 24 hours of usage, /mnt/storage on xps runs out of space within 4 days."
+      - eval_time: 1441m
         alertname: DiskSpaceLow
         exp_alerts: []
-      - eval_time: 421m
+      - eval_time: 1441m
         alertname: DiskSpaceCritical
         exp_alerts: []
 
@@ -291,9 +291,9 @@ tests:
       - series: 'node_filesystem_avail_bytes{instance="xps",job="node",device="/dev/sda2",fstype="ext4",mountpoint="/mnt/storage"}'
         values: '57200+0x420'
       - series: 'node_filesystem_size_bytes{instance="xps",job="node",device="/dev/sda2",fstype="ext4",mountpoint="/mnt/storage"}'
-        values: '200000+0x420'
+        values: '200000+0x1500'
     alert_rule_test:
-      - eval_time: 421m
+      - eval_time: 1441m
         alertname: DiskWillFillSoon
         exp_alerts: []
 
@@ -447,3 +447,21 @@ tests:
             exp_annotations:
               summary: "/var has under 15% free"
               description: "/var on xps is at 2% free. A full /var stops Docker and journald writing, which takes the services down."
+
+  # Pulling container images drops free space in a step, not a trend. A day
+  # holding steady, a 3 GB upgrade, then steady again must not read as a disk
+  # about to fill -- which is exactly what a six-hour window did, firing every
+  # time anything was upgraded.
+  - interval: 1m
+    input_series:
+      - series: 'node_filesystem_avail_bytes{instance="xps",job="node",device="/dev/sda1",fstype="ext4",mountpoint="/var"}'
+        values: '28000+0x1080 25000+0x420'
+      - series: 'node_filesystem_size_bytes{instance="xps",job="node",device="/dev/sda1",fstype="ext4",mountpoint="/var"}'
+        values: '47000+0x1500'
+    alert_rule_test:
+      - eval_time: 1441m
+        alertname: DiskWillFillSoon
+        exp_alerts: []
+      - eval_time: 1441m
+        alertname: VarSpaceCritical
+        exp_alerts: []

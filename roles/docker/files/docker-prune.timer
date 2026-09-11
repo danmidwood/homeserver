@@ -1,0 +1,10 @@
+[Unit]
+Description=Weekly removal of unused container images
+
+[Timer]
+OnCalendar=Sun 04:00
+RandomizedDelaySec=1h
+Persistent=true
+
+[Install]
+WantedBy=timers.target

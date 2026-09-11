@@ -1,0 +1,12 @@
+[Unit]
+Description=Remove container images nothing is using
+After=docker.service
+Requires=docker.service
+
+[Service]
+Type=oneshot
+# -a, not just dangling: a superseded version keeps its tag and would survive a
+# plain prune, which is how 5 GB of old releases accumulated. Nothing a running
+# container references is touched, and every image here is pinned by digest, so
+# anything removed can be pulled back byte-identical.
+ExecStart=/usr/bin/docker image prune -af
