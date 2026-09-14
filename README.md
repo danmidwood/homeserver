@@ -31,6 +31,14 @@ possible, and the traps that have already caught us once.
 
 Updating the iso and extracting the script can be dropped in favour of pulling the script directly from github after connecting to the internet, this command will fetch and run it `sh -c "$(curl -fsSL https://raw.githubusercontent.com/danmidwood/homeserver/master/install.sh)"`
 
-### Post setup on dev laptop
+### Deploying
 
-* Run `ansible-playbook -i inventory/hosts.ini playbooks/xps.yml`
+The server deploys to itself, from a clone of this repository on the server:
+
+```bash
+cd ~/homeserver
+sudo ansible-playbook -i inventory/hosts_xps_local.ini playbooks/xps.yml
+```
+
+`inventory/hosts.ini` is the same host over SSH, for running the playbook from
+somewhere else.
