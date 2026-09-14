@@ -435,10 +435,23 @@ because the registrations live in it. The secrets directory must NOT be
 restored selectively alongside a newer one: storage_encryption_key has to match
 the database it encrypted, so restore both or neither.
 
-The general rule: check the release notes for a schema migration before
-upgrading anything whose data you would need to bring back. `tools/bump-patch`
-prints a reminder for the same reason, and deliberately stops at editing pins
-rather than deploying.
+The release notes do not tell you this is coming. 4.39.26 migrated the schema
+from 28 to 29 with no mention of a migration anywhere in the notes for 4.39.23
+through 4.39.26 -- the same silent one-way step as 4.39.22, found only by
+reading the table afterwards. Treat every Authelia bump as one-way and make
+sure the nightly backup has run before deploying one.
+
+What Authelia has actually applied is in its own database, which is worth
+recording before and after an upgrade:
+
+```bash
+sudo sqlite3 /mnt/storage/config/authelia/data/db.sqlite3 \
+  "select * from migrations order by rowid desc limit 3;"
+# 29|2026-09-14 07:29:23|28|29|v4.39.26
+```
+
+`tools/bump-patch` prints a reminder for the same reason, and deliberately
+stops at editing pins rather than deploying.
 
 ---
 
