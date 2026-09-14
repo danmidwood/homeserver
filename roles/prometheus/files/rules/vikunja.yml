@@ -1,0 +1,42 @@
+groups:
+  - name: vikunja
+    rules:
+      # Vikunja will not issue an API token that never expires, so the
+      # credential behind the bot's /nexttask command is on a timer. None of
+      # this is urgent -- a dead /nexttask costs a minute of annoyance -- but
+      # it is invisible, which is what these rules are for.
+
+      - alert: VikunjaTokenExpiringSoon
+        # Seven days is enough to notice, generate a replacement in the web
+        # interface, and deploy it.
+        expr: vikunja_token_expiry_timestamp_seconds - time() < 7 * 24 * 3600
+        labels:
+          severity: warning
+        annotations:
+          summary: "The bot's Vikunja API token expires soon"
+          description: "The Vikunja API token used by /nexttask expires in {{ $value | humanizeDuration }}. Generate a new one under Settings → API Tokens with read access to projects and tasks, put it in user_passwords.yml as vikunja_api_token, and run the playbook."
+
+      - alert: VikunjaTokenInvalid
+        # Fires once the token has actually stopped working, which covers
+        # expiry that slipped past the warning above as well as a token that
+        # was revoked or had its permissions narrowed. The collector reports a
+        # Vikunja that is down as unknown rather than invalid, so this does not
+        # fire for an outage that ContainerDown already covers.
+        expr: vikunja_token_valid == 0
+        for: 1h
+        labels:
+          severity: warning
+        annotations:
+          summary: "Vikunja rejected the bot's API token"
+          description: "An authenticated request with the token configured for the Telegram bot was refused, so /nexttask is returning an error. Generate a replacement under Settings → API Tokens and deploy it."
+
+      - alert: VikunjaTokenCheckStale
+        # Without this the two rules above fail silent: a collector that stops
+        # running leaves the last good values in place forever, and the token
+        # goes unwatched in exactly the way that prompted these rules.
+        expr: time() - vikunja_token_check_timestamp_seconds > 26 * 3600 or absent(vikunja_token_check_timestamp_seconds)
+        labels:
+          severity: warning
+        annotations:
+          summary: "The Vikunja token check has not run"
+          description: "vikunja-token-metrics has not completed a check in over 26 hours, so the token's expiry is no longer being watched. Check `systemctl list-timers vikunja-token-metrics.timer` and `journalctl -u vikunja-token-metrics.service`."

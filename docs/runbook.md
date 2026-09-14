@@ -109,6 +109,37 @@ The sparsebundle bands are fragmented enough to be worth defragmenting. See
 below — **do not simply run a defrag**, it will multiply the space the snapshots
 use.
 
+### `VikunjaTokenExpiringSoon` / `VikunjaTokenInvalid`
+The API token the Telegram bot uses for `/nexttask` is within a week of its
+expiry date, or has already stopped working. Vikunja will not issue a token
+without an expiry, so this recurs by design; nothing but `/nexttask` depends on
+it. The first one lapsed twelve days before anyone noticed, which is what these
+alerts exist to prevent.
+
+To replace it: in Vikunja, **Settings → API Tokens → Create a token**, with read
+access to projects and tasks, and the longest expiry offered. Put it in
+`user_passwords.yml` as `vikunja_api_token` and run the playbook — the env file
+handler restarts the bot.
+
+```bash
+sudo /usr/local/bin/vikunja-token-metrics.sh   # refresh the metric now
+docker exec vikunja-postgres psql -U vikunja -d vikunja \
+  -c "select id, title, created, expires_at from api_tokens order by id;"
+```
+
+Delete the old row in the web interface once the new token is deployed.
+
+### `VikunjaTokenCheckStale`
+The check above has not completed in over 26 hours, so the token's expiry is no
+longer being watched — the last known values sit in the textfile collector
+looking healthy. The check reports a Vikunja that is down as unknown rather
+than guessing, so an outage lands here rather than in `VikunjaTokenInvalid`.
+
+```bash
+systemctl list-timers vikunja-token-metrics.timer
+journalctl -u vikunja-token-metrics.service -n 30
+```
+
 ### `OnBatteryPower`
 Mains power is gone. Note that if the whole house lost power the router is down
 too and this alert cannot reach you until the network returns; a total outage

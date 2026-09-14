@@ -154,7 +154,7 @@
     owner: root
     group: root
     mode: '0644'
-  notify: Reload systemd for SMART collector
+  notify: Reload systemd for the metric collectors
 
 - name: Install the pacman collector timer
   ansible.builtin.copy:
@@ -163,7 +163,7 @@
     owner: root
     group: root
     mode: '0644'
-  notify: Reload systemd for SMART collector
+  notify: Reload systemd for the metric collectors
 
 - name: Install the Arch news collector
   ansible.builtin.copy:
@@ -180,7 +180,7 @@
     owner: root
     group: root
     mode: '0644'
-  notify: Reload systemd for SMART collector
+  notify: Reload systemd for the metric collectors
 
 - name: Install the Arch news collector timer
   ansible.builtin.copy:
@@ -189,7 +189,33 @@
     owner: root
     group: root
     mode: '0644'
-  notify: Reload systemd for SMART collector
+  notify: Reload systemd for the metric collectors
+
+- name: Install the Vikunja token collector
+  ansible.builtin.copy:
+    src: vikunja-token-metrics.sh
+    dest: /usr/local/bin/vikunja-token-metrics.sh
+    owner: root
+    group: root
+    mode: '0755'
+
+- name: Install the Vikunja token collector unit
+  ansible.builtin.copy:
+    src: vikunja-token-metrics.service
+    dest: /etc/systemd/system/vikunja-token-metrics.service
+    owner: root
+    group: root
+    mode: '0644'
+  notify: Reload systemd for the metric collectors
+
+- name: Install the Vikunja token collector timer
+  ansible.builtin.copy:
+    src: vikunja-token-metrics.timer
+    dest: /etc/systemd/system/vikunja-token-metrics.timer
+    owner: root
+    group: root
+    mode: '0644'
+  notify: Reload systemd for the metric collectors
 
 - name: Template the SMART collector
   ansible.builtin.template:
@@ -206,7 +232,7 @@
     owner: root
     group: root
     mode: '0644'
-  notify: Reload systemd for SMART collector
+  notify: Reload systemd for the metric collectors
 
 - name: Install the SMART collector timer
   ansible.builtin.copy:
@@ -215,7 +241,7 @@
     owner: root
     group: root
     mode: '0644'
-  notify: Reload systemd for SMART collector
+  notify: Reload systemd for the metric collectors
 
 - name: Flush handlers so systemd sees the new units before enabling the timer
   ansible.builtin.meta: flush_handlers
@@ -237,6 +263,13 @@
 - name: Enable and start the SMART collector timer
   ansible.builtin.systemd:
     name: smart-metrics.timer
+    enabled: true
+    state: started
+    daemon_reload: true
+
+- name: Enable and start the Vikunja token collector timer
+  ansible.builtin.systemd:
+    name: vikunja-token-metrics.timer
     enabled: true
     state: started
     daemon_reload: true

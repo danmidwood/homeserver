@@ -1,0 +1,8 @@
+[Unit]
+Description=Check the Telegram bot's Vikunja API token
+After=network-online.target docker.service
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/vikunja-token-metrics.sh
