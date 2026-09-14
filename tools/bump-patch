@@ -82,16 +82,22 @@ while IFS=$'\t' read -r name image cur new; do
     continue
   fi
 
-  # The pin in the repository carries the digest the container is running, so
-  # the old reference can be found by exact string rather than by guessing
-  # which file and how many times it appears.
-  old_digest="$(docker inspect "$name" --format '{{.Config.Image}}' 2>/dev/null | sed -n 's/.*@\(sha256:[a-f0-9]*\)$/\1/p')"
-  if [[ -z "$old_digest" ]]; then
+  # Taken from the container verbatim, because that string is the pin Ansible
+  # wrote and so is exactly what the repository contains. Rebuilding it from
+  # the checker's output does not work: the checker normalises a Docker Hub
+  # image to docker.io/authelia/authelia while the role, and the container,
+  # say authelia/authelia. That mismatch silently skipped every Docker Hub
+  # image, which is most of them.
+  old_ref="$(docker inspect "$name" --format '{{.Config.Image}}' 2>/dev/null)"
+  if [[ "$old_ref" != *@sha256:* ]]; then
     echo "  $name: running an unpinned image, skipping" >&2
     skipped=$((skipped + 1))
     continue
   fi
-  old_ref="${image}:${cur}@${old_digest}"
+  # Strip the digest, then the tag, leaving the name to rebuild from. Removing
+  # the last colon rather than the first keeps a registry port intact.
+  image_name="${old_ref%@*}"
+  image_name="${image_name%:*}"
 
   files="$(grep -rlF "$old_ref" "$REPO_ROOT/roles" 2>/dev/null || true)"
   if [[ -z "$files" ]]; then
@@ -105,14 +111,14 @@ while IFS=$'\t' read -r name image cur new; do
   # Only when writing. A dry run should not pull images, and the digest is
   # read from the pulled image because this host has no buildx.
   if [[ "$apply" -eq 1 ]]; then
-    docker pull -q "${image}:${new}" >/dev/null 2>&1 || true
-    new_digest="$(docker inspect "${image}:${new}" --format '{{index .RepoDigests 0}}' 2>/dev/null | sed -n 's/.*@\(sha256:[a-f0-9]*\)$/\1/p')"
+    docker pull -q "${image_name}:${new}" >/dev/null 2>&1 || true
+    new_digest="$(docker inspect "${image_name}:${new}" --format '{{index .RepoDigests 0}}' 2>/dev/null | sed -n 's/.*@\(sha256:[a-f0-9]*\)$/\1/p')"
     if [[ -z "$new_digest" ]]; then
-      echo "      could not resolve a digest for ${image}:${new}, leaving the pin alone" >&2
+      echo "      could not resolve a digest for ${image_name}:${new}, leaving the pin alone" >&2
       skipped=$((skipped + 1))
       continue
     fi
-    new_ref="${image}:${new}@${new_digest}"
+    new_ref="${image_name}:${new}@${new_digest}"
   fi
 
   while read -r f; do
