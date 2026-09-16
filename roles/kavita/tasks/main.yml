@@ -17,13 +17,13 @@
 
 - name: Pull the Kavita Docker image
   community.docker.docker_image_pull:
-    name: "linuxserver/kavita:v0.9.1.4-ls123@sha256:9ab54dfa133ca038992cea019490c951843712dcb66fec518a01f25d076ef335"
+    name: "linuxserver/kavita:v0.9.1.4-ls124@sha256:cf2a67b0eec795c8f94cfa27c2fba4c347d25deba5f15acffa24cb5a1115ffa8"
     pull: not_present
 
 - name: Run Kavita container
   community.docker.docker_container:
     name: "kavita"
-    image: "linuxserver/kavita:v0.9.1.4-ls123@sha256:9ab54dfa133ca038992cea019490c951843712dcb66fec518a01f25d076ef335"
+    image: "linuxserver/kavita:v0.9.1.4-ls124@sha256:cf2a67b0eec795c8f94cfa27c2fba4c347d25deba5f15acffa24cb5a1115ffa8"
     labels:
       # Checked daily against the registry's tag list for anything newer
       # than the tag pinned above. The digest pin freezes this exact
