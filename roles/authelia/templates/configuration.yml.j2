@@ -9,10 +9,9 @@ log:
   format: text
 
 totp:
-  # Hardware keys are the only second factor. If every key is lost, deleting
-  # the rows from webauthn_credentials in the Authelia database returns the
-  # account to a password and a fresh registration.
-  disable: true
+  # The second factor that works on iOS, where every browser is WebKit and
+  # WebKit fails Authelia's WebAuthn assertions. See docs/runbook.md.
+  disable: false
 
 webauthn:
   disable: false

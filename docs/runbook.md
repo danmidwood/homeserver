@@ -488,6 +488,22 @@ stops at editing pins rather than deploying.
 
 ## Gotchas discovered the hard way
 
+- **Security keys do not work on iOS, which is why TOTP is enabled.** Every
+  browser on iOS is WebKit underneath, Brave and Chrome included, and WebKit
+  returns the legacy FIDO `appid` extension in every WebAuthn assertion whether
+  or not the server asked for it. Authelia rejects the assertion with `Client
+  returned the "appid" extension output which was not requested`, so the login
+  sits on the security key prompt showing a red cross and never redirects.
+  Desktop Chrome and Firefox do not send it and are unaffected, so this looks
+  like a broken phone rather than a broken server.
+
+  This arrived with Authelia 4.39.21, which moved to go-webauthn v0.18.0 —
+  the release that began rejecting unsolicited extension outputs. 4.39.20
+  shipped v0.17.4 and accepted them, so iOS worked until then.
+  [authelia#13146](https://github.com/authelia/authelia/issues/13146) tracks
+  the fix; it is open and unreleased, and nothing in the configuration turns
+  the check off. Switching iOS browsers cannot help. Watch that issue, and
+  once a release carries the fix, TOTP can be disabled again.
 - **`systemctl start` on a `Type=oneshot` unit blocks until it finishes.** The
   backup unit has a six-hour timeout. Always use `--no-block` from scripts.
 - **`NoNewPrivileges=true` breaks sudo**, so the Telegram bot's unit must not
