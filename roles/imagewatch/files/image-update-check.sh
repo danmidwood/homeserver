@@ -34,6 +34,17 @@ RETRY=(--retry 3 --retry-delay 2 --retry-all-errors)
 LABEL_ENABLE="imagewatch.enable"
 LABEL_EXCLUDE="imagewatch.exclude_tags"
 
+# Upstream bugs this host is working around, as owner/repo#number|consequence.
+# A newer tag says a release exists; it does not say whether the thing waiting
+# on it was fixed, and reading every release note to find out is the job being
+# avoided here. Watching the issue answers that question directly.
+#
+# Each entry describes what becomes possible once the issue closes, because by
+# then the reason for the workaround will not be fresh.
+WATCHED_ISSUES=(
+  "authelia/authelia#13146|Security keys fail on iOS, which is why totp.disable is false in the Authelia role. Set it back to true once a release carries this."
+)
+
 # Applied to every image, on top of whatever the container's label adds.
 # General rules live here; repository-specific ones live on the label.
 #
@@ -448,6 +459,91 @@ resolve_failure_alert() {
         -H "Content-Type: application/json" \
         --data @- "$ALERTMANAGER_URL" >/dev/null || true
 }
+
+# Raises an alert when a watched upstream issue closes, and withdraws it if the
+# issue reopens. Unauthenticated GitHub allows 60 requests an hour per address,
+# which one call a day does not trouble.
+#
+# A failure here is reported to stderr and nothing else. The alert path exists
+# to say a fix has arrived; a check that could not run says nothing has changed,
+# which is the same thing the caller does while the issue stays open. Raising
+# ImageWatchFailed for it would report the images as unchecked when they were
+# checked fine.
+check_watched_issues() {
+  local entry ref note owner_repo number body state title payload
+  for entry in "${WATCHED_ISSUES[@]}"; do
+    ref="${entry%%|*}"
+    note="${entry#*|}"
+    owner_repo="${ref%%#*}"
+    number="${ref##*#}"
+
+    body="$(curl -sf "${RETRY[@]}" --max-time 30 \
+      -H "Accept: application/vnd.github+json" \
+      "https://api.github.com/repos/${owner_repo}/issues/${number}" 2>/dev/null)" || {
+      echo "WARNING: could not read ${ref}, leaving its alert as it is" >&2
+      continue
+    }
+
+    state="$(printf '%s' "$body" | jq -r '.state // empty')"
+    title="$(printf '%s' "$body" | jq -r '.title // empty')"
+    [[ -n "$state" ]] || { echo "WARNING: ${ref} returned no state" >&2; continue; }
+
+    # An open issue withdraws the alert by re-sending its labels with endsAt in
+    # the past, the same mechanism the stale-update resolver uses. The labels
+    # have to match to the letter or Alertmanager raises a second alert instead
+    # of resolving the first. A withdrawal carries no annotations, so that the
+    # only text this ever sends about an issue being closed is sent when it is.
+    if [[ "$state" == "closed" ]]; then
+      payload="$(jq -n \
+        --arg ref "$ref" \
+        --arg title "$title" \
+        --arg note "$note" \
+        --arg url "https://github.com/${owner_repo}/issues/${number}" \
+        --arg starts "$(date -u -d '-1 hour' +%Y-%m-%dT%H:%M:%SZ)" \
+        --arg ends "$ENDS_AT" \
+        '[{
+            labels: {
+              alertname: "UpstreamIssueFixed",
+              severity: "info",
+              instance: "xps",
+              job: "imagewatch",
+              issue: $ref
+            },
+            annotations: {
+              summary: ($ref + " is closed"),
+              description: ($title + ". " + $note + " " + $url)
+            },
+            startsAt: $starts,
+            endsAt: $ends
+          }]')"
+    else
+      payload="$(jq -n \
+        --arg ref "$ref" \
+        --arg starts "$(date -u -d '-1 hour' +%Y-%m-%dT%H:%M:%SZ)" \
+        --arg ends "$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
+        '[{
+            labels: {
+              alertname: "UpstreamIssueFixed",
+              severity: "info",
+              instance: "xps",
+              job: "imagewatch",
+              issue: $ref
+            },
+            startsAt: $starts,
+            endsAt: $ends
+          }]')"
+    fi
+
+    printf '%s' "$payload" | curl -sf "${RETRY[@]}" --max-time 30 \
+        -H "Content-Type: application/json" \
+        --data @- "$ALERTMANAGER_URL" >/dev/null \
+      || echo "WARNING: could not post the ${ref} alert" >&2
+  done
+}
+
+if [[ "${IMAGEWATCH_SKIP_ISSUES:-}" != "1" ]]; then
+  check_watched_issues
+fi
 
 if [[ "$failed" -eq 0 ]]; then
   resolve_failure_alert

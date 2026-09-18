@@ -70,6 +70,15 @@ One or more registries could not be reached, so those images are not being
 checked for updates. Often transient; the script retries three times before
 giving up. Docker Hub allows 100 requests per hour per IP.
 
+### `UpstreamIssueFixed`
+An upstream bug this host works around has been closed. The alert names the
+issue and what closing it unblocks; the list lives in `WATCHED_ISSUES` at the
+top of `image-update-check.sh`.
+
+A closed issue is not a released fix, so check which version carries it before
+undoing anything, then remove the entry from `WATCHED_ISSUES` once the
+workaround is gone. The alert withdraws itself if the issue is reopened.
+
 ### `SystemdUnitFailed` / `SystemdUnitInFailedState`
 A watched unit is not running, or sat in the failed state for 15 minutes.
 Watched units are `telegram-bot`, `restic-backup`, `restic-restore-check`,
