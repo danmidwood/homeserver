@@ -46,8 +46,14 @@ authelia_clients:
     name: Vikunja
     # The path segment is the key of the provider block in Vikunja's own
     # config, not a fixed string.
+    #
+    # The second is the mdone iOS app. Vikunja publishes this client id at
+    # /api/v1/info, so every Vikunja client authorises as this one client and
+    # returns to its own URL scheme; Vikunja then exchanges the code with the
+    # redirect_url the app passes to its callback endpoint.
     redirect_uris:
       - https://tasks.home.danmidwood.com/auth/openid/authelia
+      - mdone://oidc-callback
   - id: kavita
     name: Kavita
     # ASP.NET Core's convention. The sign-out callback is listed so logging out
