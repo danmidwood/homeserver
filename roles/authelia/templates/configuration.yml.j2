@@ -48,8 +48,16 @@ session:
     - domain: {{ authelia_cookie_domain }}
       authelia_url: {{ authelia_url }}
       expiration: 1h
+      # Skipped for a session where remember me was ticked, so the 30 days
+      # below are real rather than 15 minutes of idling away from it.
       inactivity: 15m
       remember_me: 30d
+  redis:
+    # Without this Authelia holds sessions in process memory, and every
+    # replacement of the container signs out every device.
+    host: authelia-valkey
+    port: 6379
+    password: {{ authelia_secrets.redis_password | trim }}
 
 regulation:
   max_retries: 3

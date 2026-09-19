@@ -33,7 +33,7 @@ authelia_hash() {
     | sed 's/^Digest: //'
 }
 
-for name in session_secret storage_encryption_key jwt_secret oidc_hmac_secret; do
+for name in session_secret storage_encryption_key jwt_secret oidc_hmac_secret redis_password; do
   [ -s "${SECRETS_DIR}/${name}" ] && continue
   authelia_rand > "${SECRETS_DIR}/${name}"
 done

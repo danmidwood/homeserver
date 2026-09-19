@@ -36,6 +36,8 @@ monitored_containers:
   # Five applications delegate their login here, so if it stops none of them
   # can be signed into.
   - authelia
+  # Holds the sessions. If it goes, everyone is signed out.
+  - authelia-valkey
   - blackbox
   - cadvisor
   - caddy

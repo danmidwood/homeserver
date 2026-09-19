@@ -1,6 +1,13 @@
 authelia_image: "authelia/authelia:4.39.27@sha256:40005803cd4e2eaeea4418517e9e9c7f515b55b31071a02829341ca2e50ca7c0"
 
+authelia_valkey_image: "docker.io/valkey/valkey:9@sha256:70739f85ad2ee01a726a965584a0f94895f01b0c60b3cc8b0aeef11eaa6888cf"
+
 authelia_config_dir: /mnt/storage/config/authelia
+
+# Outside authelia_config_dir, which restic backs up. Sessions are worth keeping
+# across a restart and worthless in a backup: restoring a month-old set would
+# put back logins that should have ended when they did.
+authelia_valkey_dir: /mnt/storage/config/authelia-valkey
 
 # The session cookie is scoped here, which is what makes one login work across
 # every application under this domain.
