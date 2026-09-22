@@ -2,6 +2,12 @@ paperless_image: "ghcr.io/paperless-ngx/paperless-ngx:3.2.1@sha256:5fa76604a81df
 paperless_valkey_image: "docker.io/valkey/valkey:9@sha256:70739f85ad2ee01a726a965584a0f94895f01b0c60b3cc8b0aeef11eaa6888cf"
 
 paperless_config_dir: /mnt/storage/config/paperless
+
+# The documents themselves, on the array rather than beside the database. The
+# array is a degraded RAID1 running on one disk, so this path is what makes the
+# nightly restic backup the only copy that survives losing it.
+paperless_media_dir: /mnt/tmdas/paperless
+
 paperless_url: "https://documents.home.danmidwood.com"
 
 # The key of the provider in PAPERLESS_SOCIALACCOUNT_PROVIDERS, which becomes

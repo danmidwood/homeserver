@@ -17,9 +17,10 @@ backup_paths:
   - /mnt/storage/config/vikunja/files
   - /mnt/storage/config/vikunja/secrets
   - /mnt/storage/config/vaultwarden
-  # The scanned documents. Irreplaceable once the paper is thrown away.
-  - /mnt/storage/config/paperless/media
   - /mnt/tmdas/immich
+  # The scanned documents. Irreplaceable once the paper is thrown away, and
+  # on the degraded array, so this is the only copy that survives its disk.
+  - /mnt/tmdas/paperless
   - /mnt/tmdas/Books
   - /mnt/tmdas/Documents
   - /mnt/tmdas/Dev
@@ -37,4 +38,4 @@ backup_excludes:
   - /mnt/tmdas/immich/thumbs
   - /mnt/tmdas/immich/encoded-video
   - /mnt/tmdas/immich/backups
-  - /mnt/storage/config/paperless/media/documents/thumbnails
+  - /mnt/tmdas/paperless/documents/thumbnails

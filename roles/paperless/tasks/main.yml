@@ -1,14 +1,14 @@
 - name: Create the Paperless directories
   ansible.builtin.file:
-    path: "{{ paperless_config_dir }}/{{ item }}"
+    path: "{{ item }}"
     state: directory
     owner: '1000'
     group: '1000'
     mode: '0750'
   loop:
-    - data
-    - media
-    - consume
+    - "{{ paperless_config_dir }}/data"
+    - "{{ paperless_config_dir }}/consume"
+    - "{{ paperless_media_dir }}"
 
 - name: Create the Paperless Docker network
   community.docker.docker_network:
@@ -101,7 +101,7 @@
       PAPERLESS_DISABLE_REGULAR_LOGIN: "{{ paperless_disable_regular_login | lower }}"
     volumes:
       - "{{ paperless_config_dir }}/data:/usr/src/paperless/data"
-      - "{{ paperless_config_dir }}/media:/usr/src/paperless/media"
+      - "{{ paperless_media_dir }}:/usr/src/paperless/media"
       - "{{ paperless_config_dir }}/consume:/usr/src/paperless/consume"
     comparisons:
       # Without this a removed volume is not actually removed, because
