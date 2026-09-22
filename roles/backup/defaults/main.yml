@@ -17,6 +17,8 @@ backup_paths:
   - /mnt/storage/config/vikunja/files
   - /mnt/storage/config/vikunja/secrets
   - /mnt/storage/config/vaultwarden
+  # The scanned documents. Irreplaceable once the paper is thrown away.
+  - /mnt/storage/config/paperless/media
   - /mnt/tmdas/immich
   - /mnt/tmdas/Books
   - /mnt/tmdas/Documents
@@ -29,8 +31,10 @@ backup_paths:
 
 # Paths under backup_paths that restic skips. Immich regenerates thumbs and
 # encoded-video from the originals, and its own backups/ holds database dumps
-# that duplicate the pg_dump the backup script already takes.
+# that duplicate the pg_dump the backup script already takes. Paperless rebuilds
+# its thumbnails from the documents they were made from.
 backup_excludes:
   - /mnt/tmdas/immich/thumbs
   - /mnt/tmdas/immich/encoded-video
   - /mnt/tmdas/immich/backups
+  - /mnt/storage/config/paperless/media/documents/thumbnails

@@ -20,3 +20,6 @@ caddy_homepage_links:
   - name: Grafana
     url: https://grafana.home.danmidwood.com
     description: Server health and monitoring
+  - name: Documents
+    url: https://documents.home.danmidwood.com
+    description: Scanned paperwork and records

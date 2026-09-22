@@ -48,6 +48,9 @@ monitored_containers:
   - immich-redis
   - immich-server
   - kavita
+  - paperless
+  # Paperless's task queue. Without it documents are never processed.
+  - paperless-valkey
   - plex
   - prometheus
   - vaultwarden
@@ -66,6 +69,7 @@ monitored_endpoints:
   - https://auth.home.danmidwood.com
   - https://books.home.danmidwood.com
   - https://budget.home.danmidwood.com
+  - https://documents.home.danmidwood.com
   - https://grafana.home.danmidwood.com
   - https://passwords.home.danmidwood.com
   - https://photos.home.danmidwood.com

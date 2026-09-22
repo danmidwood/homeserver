@@ -13,6 +13,11 @@ START=$(date +%s)
 # the same reason the Postgres databases below go through pg_dump.
 sqlite3 /mnt/storage/config/authelia/data/db.sqlite3 ".backup '${DUMP_DIR}/authelia.sqlite3'"
 
+# Paperless's database holds what every scanned file is: its correspondent,
+# tags, dates and extracted text. The documents restore without it, as a heap
+# of untitled PDFs. Dumped rather than copied for the reason given above.
+sqlite3 {{ paperless_config_dir }}/data/db.sqlite3 ".backup '${DUMP_DIR}/paperless.sqlite3'"
+
 docker exec -e PGPASSWORD="{{ vikunja_db_password }}" vikunja-postgres pg_dump -U vikunja vikunja > "${DUMP_DIR}/vikunja.sql"
 docker exec -e PGPASSWORD="{{ immich_db_password }}" immich-postgres pg_dump -U immich immich > "${DUMP_DIR}/immich.sql"
 

@@ -61,6 +61,20 @@ authelia_clients:
     redirect_uris:
       - https://tasks.home.danmidwood.com/auth/openid/authelia
       - mdone://oidc-callback
+  - id: paperless
+    name: Paperless
+    # The path segment is the provider id in Paperless's own configuration.
+    redirect_uris:
+      - https://documents.home.danmidwood.com/accounts/oidc/authelia/login/callback/
+    # Paperless sends a code challenge, so the one client here that can require
+    # PKCE does.
+    require_pkce: true
+    token_endpoint_auth_method: client_secret_basic
+    scopes:
+      - openid
+      - profile
+      - email
+      - groups
   - id: kavita
     name: Kavita
     # ASP.NET Core's convention. The sign-out callback is listed so logging out

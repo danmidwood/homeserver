@@ -118,6 +118,23 @@ The sparsebundle bands are fragmented enough to be worth defragmenting. See
 below — **do not simply run a defrag**, it will multiply the space the snapshots
 use.
 
+### Paperless is not ingesting documents
+Files dropped in `/mnt/storage/config/paperless/consume` are picked up by a
+Celery worker, so nothing is processed while `paperless-valkey` is down — the
+web interface stays up and looks fine, and the files simply sit there. They are
+not lost: whatever is still in the directory is consumed once the broker
+returns.
+
+```bash
+docker logs paperless --tail 50
+docker exec paperless-valkey valkey-cli ping
+ls /mnt/storage/config/paperless/consume
+```
+
+OCR is limited to one worker and two threads, so a bulk import is slow by
+design rather than stuck. `paperless_task_workers` in the role raises it at the
+cost of everything else on a four-core host.
+
 ### `VikunjaTokenExpiringSoon` / `VikunjaTokenInvalid`
 The API token the Telegram bot uses for `/nexttask` is within a week of its
 expiry date, or has already stopped working. Vikunja will not issue a token

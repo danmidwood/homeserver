@@ -103,6 +103,10 @@
       passwords.home.danmidwood.com {
         reverse_proxy vaultwarden:80
       }
+
+      documents.home.danmidwood.com {
+        reverse_proxy paperless:8000
+      }
   notify: Reload Caddy
 
 - name: Run Caddy container
