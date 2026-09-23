@@ -24,10 +24,11 @@ paperless_threads_per_worker: 2
 paperless_ocr_language: eng
 paperless_time_zone: Europe/London
 
-# Set once the Authelia account has been linked. Until then the local superuser
-# is the only way in, and turning this on before linking locks the account out
-# of its own archive.
-paperless_disable_regular_login: false
+# Authelia is the only way in. The local superuser still exists and still owns
+# the documents; it just cannot be signed into with its password. Setting this
+# back to false and running the playbook restores the password form if the
+# provider is ever unavailable.
+paperless_disable_regular_login: true
 
 # Rendered to JSON into PAPERLESS_SOCIALACCOUNT_PROVIDERS, the shape
 # django-allauth expects. Authelia requires PKCE for this client, which is what
