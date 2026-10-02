@@ -72,3 +72,48 @@
       # this the container runs in UTC, so the window lands an hour later than
       # it reads through British Summer Time and moves again when that ends.
       TZ: "Europe/London"
+
+- name: Read the Plex server token
+  # Plex writes this itself once the server is claimed. Reading it here keeps it
+  # out of user_passwords.yml: it is already on disk, and a copy in the vault
+  # would be one more thing to rotate when Plex rotates it.
+  ansible.builtin.slurp:
+    src: /mnt/storage/config/plex/Library/Application Support/Plex Media Server/Preferences.xml
+  register: plex_preferences_file
+  no_log: true
+
+- name: Extract the Plex server token
+  ansible.builtin.set_fact:
+    plex_token: "{{ plex_preferences_file.content | b64decode | regex_search('PlexOnlineToken=\"([^\"]+)\"', '\\1') | first | default('') }}"
+  no_log: true
+
+- name: Read the current Plex preferences
+  # An unclaimed server has no token, which is the state a rebuild is in before
+  # anyone signs in. The preferences below are applied on a later run instead.
+  when: plex_token | length > 0
+  ansible.builtin.uri:
+    url: "http://localhost:32400/:/prefs?X-Plex-Token={{ plex_token }}"
+    return_content: true
+  register: plex_current_prefs
+  retries: 5
+  delay: 10
+  until: plex_current_prefs is succeeded
+  changed_when: false
+  check_mode: false
+  no_log: true
+
+- name: Apply the Plex preferences
+  # Only the settings that differ, so a run that changes nothing reports nothing
+  # and the task is honest about what it did.
+  when:
+    - plex_token | length > 0
+    - plex_current_prefs.content is defined
+    - plex_current_prefs.content is not search('id="' ~ item.key ~ '"[^>]*value="' ~ item.value ~ '"')
+  ansible.builtin.uri:
+    url: "http://localhost:32400/:/prefs?{{ item.key }}={{ item.value | urlencode }}&X-Plex-Token={{ plex_token }}"
+    method: PUT
+    status_code: [200]
+  loop: "{{ plex_preferences | dict2items }}"
+  loop_control:
+    label: "{{ item.key }} = {{ item.value }}"
+  no_log: true

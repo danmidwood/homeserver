@@ -166,6 +166,33 @@ systemctl list-timers vikunja-token-metrics.timer
 journalctl -u vikunja-token-metrics.service -n 30
 ```
 
+### `CPUThermalThrottle`
+The package sensor passed 85C for ten minutes. This host idles at about 60C and
+reaches 90C with a single core busy, so the alert says more about the cooling
+than the workload -- a nine-year-old laptop with a tired fan. Any sustained
+single-threaded job will trip it.
+
+To find what was running, `/whatspiked` in the Telegram bot, or:
+
+```bash
+# the busiest containers at a point in time
+curl -sG http://localhost:9090/api/v1/query_range \
+  --data-urlencode 'query=topk(5, sum by (name) (rate(container_cpu_usage_seconds_total[5m])))' \
+  --data-urlencode "start=$(date -d '-6 hours' +%s)" \
+  --data-urlencode "end=$(date +%s)" --data-urlencode 'step=900'
+```
+
+Read `/whatspiked`'s output carefully: the `memory` line under the CPU figures
+lists the top three containers by memory, which are much the same every time
+and are not a claim that any of them spiked.
+
+Plex was the cause for nine consecutive nights in September. Its butler ran
+loudness analysis -- a full decode of every audio track, across the video
+libraries as well as music, logged against every item as "album" whatever it
+is. `plex_preferences` in the Plex role now sets `LoudnessAnalysisBehavior` to
+`never`. Nothing else the butler does was finding work: every other counter in
+its summary was zero.
+
 ### `OnBatteryPower`
 Mains power is gone. Note that if the whole house lost power the router is down
 too and this alert cannot reach you until the network returns; a total outage

@@ -1,0 +1,13 @@
+# Server preferences enforced through Plex's own API. Plex rewrites
+# Preferences.xml when it shuts down, so a setting edited in that file is lost;
+# these are applied to the running server instead.
+#
+# LoudnessAnalysisBehavior decodes every audio track in full to measure its
+# volume, which is what loudness levelling and smart transitions are built on.
+# Left at its default of 'scheduled' it pinned a core for four hours a night,
+# taking the package temperature from 60C to 90C and firing CPUThermalThrottle
+# until the maintenance window closed. The measured rate was 5.6 hours of audio
+# per night against 1114 hours outstanding -- about six months of nightly
+# throttling, most of it a podcast feed of 559 mixes averaging 74 minutes.
+plex_preferences:
+  LoudnessAnalysisBehavior: never
