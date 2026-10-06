@@ -53,3 +53,25 @@ scrape_configs:
         target_label: instance
       - target_label: __address__
         replacement: blackbox:9115
+
+  # The same prober, pointed at Caddy over the Docker network instead of at the
+  # public hostnames. Every target in the job above resolves to this house's
+  # public address and hairpins back through the router, so when they all fail
+  # at once they cannot say whether Caddy stopped serving or the path to it
+  # broke. This one does not leave the host.
+  - job_name: "blackbox-internal"
+    metrics_path: /probe
+    params:
+      module: [http_2xx]
+    static_configs:
+      - targets:
+{% for endpoint in monitored_internal_endpoints %}
+          - "{{ endpoint }}"
+{% endfor %}
+    relabel_configs:
+      - source_labels: [__address__]
+        target_label: __param_target
+      - source_labels: [__param_target]
+        target_label: instance
+      - target_label: __address__
+        replacement: blackbox:9115

@@ -47,6 +47,16 @@
     group: daniel
     mode: '0755'
 
+- name: Create the Caddy log directory
+  # Outside backup_paths: these are diagnostic, they rotate themselves, and a
+  # week of request logs is not worth sending offsite.
+  file:
+    path: /mnt/storage/config/caddy/logs
+    state: directory
+    owner: daniel
+    group: daniel
+    mode: '0755'
+
 - name: Create the Caddy static site directory
   file:
     path: /mnt/storage/config/caddy/site
@@ -67,44 +77,89 @@
   copy:
     dest: /mnt/storage/config/caddy/conf/Caddyfile
     content: |
+      # Imported by every site below. Without a log directive Caddy records its
+      # own runtime messages and nothing about requests, which is why an outage
+      # left no evidence of whether requests ever arrived.
+      #
+      # Blackbox probes every endpoint every 15 seconds and accounts for about
+      # 99% of these lines, which is 64 MiB a day. They are kept rather than
+      # filtered out: whether a probe reached Caddy at all is the question this
+      # log exists to answer.
+      #
+      # Sized so that roll_keep_for is what actually expires a file. Ten files
+      # of 50 MiB is a little over a week at that rate and caps the directory
+      # at 500 MiB, against 243 GB free on this filesystem. With the size
+      # budget any smaller, rotation would discard a file long before it was a
+      # week old and the age limit would never be reached.
+      (accesslog) {
+        log {
+          output file /var/log/caddy/access.log {
+            roll_size 50MiB
+            roll_keep 10
+            roll_keep_for 168h
+          }
+        }
+      }
+
+      # Reachable only over the Docker network: the port is published to no
+      # interface. Probed alongside the public hostnames so an outage can be
+      # read as either Caddy failing or the path to it failing -- every public
+      # probe leaves the house and hairpins back through the router, so on its
+      # own it cannot tell those apart. :80 and :443 are untouched, leaving the
+      # ACME HTTP-01 challenge alone.
+      :8080 {
+        respond /health "ok" 200
+        respond 404
+      }
+
       www.home.danmidwood.com {
+        import accesslog
         root * /srv/site
         file_server
       }
 
       auth.home.danmidwood.com {
+        import accesslog
         reverse_proxy authelia:9091
       }
 
       budget.home.danmidwood.com {
+        import accesslog
         reverse_proxy actual_budget:5006
       }
 
       plex.home.danmidwood.com {
+        import accesslog
         reverse_proxy plex:32400
       }
 
       grafana.home.danmidwood.com {
+        import accesslog
         reverse_proxy grafana:3000
       }
 
       photos.home.danmidwood.com {
+        import accesslog
         reverse_proxy immich-server:2283
       }
 
       books.home.danmidwood.com {
+        import accesslog
         reverse_proxy kavita:5000
       }
 
       tasks.home.danmidwood.com {
+        import accesslog
         reverse_proxy vikunja:3456
       }
 
       passwords.home.danmidwood.com {
+        import accesslog
         reverse_proxy vaultwarden:80
       }
 
       documents.home.danmidwood.com {
+        import accesslog
         reverse_proxy paperless:8000
       }
   notify: Reload Caddy
@@ -132,6 +187,7 @@
     volumes:
       - /mnt/storage/config/caddy/conf:/etc/caddy:ro
       - /mnt/storage/config/caddy/site:/srv/site:ro
+      - /mnt/storage/config/caddy/logs:/var/log/caddy
       - /mnt/storage/config/caddy/data:/data
       - /mnt/storage/config/caddy/config:/config
     ports:

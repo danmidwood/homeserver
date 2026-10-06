@@ -75,3 +75,9 @@ monitored_endpoints:
   - https://photos.home.danmidwood.com
   - https://plex.home.danmidwood.com/identity
   - https://tasks.home.danmidwood.com
+
+# Probed over the Docker network, not through the router. Caddy answers this on
+# a port published to no interface, so it is reachable from the prober and
+# nowhere else.
+monitored_internal_endpoints:
+  - http://caddy:8080/health

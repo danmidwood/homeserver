@@ -46,3 +46,37 @@ groups:
         annotations:
           summary: "No endpoint probes are being returned"
           description: "No probe_success metric exists, so EndpointDown cannot fire and no endpoint is being checked. Check that the blackbox container is running and that Prometheus's blackbox job is up."
+
+      - alert: ExternalPathDown
+        # Caddy is answering on the Docker network while most of the public
+        # hostnames are not. Every public probe leaves the house and hairpins
+        # back through the router, so this pattern is the network path rather
+        # than the services -- which looked identical from the outside on 20
+        # September and 4 October, both times reading as every service dead.
+        #
+        # Five of nine rather than all nine: the two endpoints that redirect to
+        # a login page make two round trips per probe and fail more readily, so
+        # a partial fault rarely takes the whole set down at once.
+        expr: |
+          min(probe_success{job="blackbox-internal"}) == 1
+          and
+          count(probe_success{job="blackbox"} == 0) >= 5
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Services unreachable from outside, Caddy healthy inside"
+          description: "Caddy is serving on the Docker network, so the applications are up and the fault is in the path to them -- the wifi link, the router, or the hairpin back to this host. Nothing here needs restarting. The individual EndpointDown alerts are suppressed while this holds."
+
+      - alert: InternalProbeDown
+        # The inverse, and the reason the rule above can be trusted: if the
+        # internal probe itself is broken, ExternalPathDown can never fire and
+        # would silently stop suppressing anything.
+        expr: probe_success{job="blackbox-internal"} == 0
+        for: 5m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Caddy is not answering on the Docker network"
+          description: "The internal health endpoint stopped responding, which means Caddy itself is in trouble rather than the network to it."
+

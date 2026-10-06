@@ -34,6 +34,16 @@ route:
       group_interval: 1h
       repeat_interval: 168h
 
+# A network path fault makes every service look dead at once. When
+# ExternalPathDown has established that the applications are fine, the
+# individual EndpointDown alerts are noise -- nine critical messages describing
+# one router hiccup.
+inhibit_rules:
+  - source_matchers:
+      - alertname = "ExternalPathDown"
+    target_matchers:
+      - alertname = "EndpointDown"
+
 receivers:
   - name: heartbeat
     webhook_configs:

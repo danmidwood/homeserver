@@ -110,3 +110,89 @@ tests:
       - eval_time: 70m
         alertname: BlackboxMetricsMissing
         exp_alerts: []
+
+  # Six public endpoints dark while Caddy answers inside: the router or the
+  # link, not the applications. The individual EndpointDown alerts still fire;
+  # Alertmanager is what suppresses them, so they are expected here.
+  - interval: 1m
+    input_series:
+        - series: 'probe_success{instance="https://h0",job="blackbox"}'
+          values: '0+0x80'
+        - series: 'probe_success{instance="https://h1",job="blackbox"}'
+          values: '0+0x80'
+        - series: 'probe_success{instance="https://h2",job="blackbox"}'
+          values: '0+0x80'
+        - series: 'probe_success{instance="https://h3",job="blackbox"}'
+          values: '0+0x80'
+        - series: 'probe_success{instance="https://h4",job="blackbox"}'
+          values: '0+0x80'
+        - series: 'probe_success{instance="https://h5",job="blackbox"}'
+          values: '0+0x80'
+        - series: 'probe_success{instance="http://caddy:8080/health",job="blackbox-internal"}'
+          values: '1+0x80'
+    alert_rule_test:
+      - eval_time: 30m
+        alertname: ExternalPathDown
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+            exp_annotations:
+              summary: "Services unreachable from outside, Caddy healthy inside"
+              description: "Caddy is serving on the Docker network, so the applications are up and the fault is in the path to them -- the wifi link, the router, or the hairpin back to this host. Nothing here needs restarting. The individual EndpointDown alerts are suppressed while this holds."
+
+  # Two endpoints down is a pair of broken applications, not a network fault,
+  # so the blanket alert must stay quiet and leave EndpointDown to speak.
+  - interval: 1m
+    input_series:
+        - series: 'probe_success{instance="https://h0",job="blackbox"}'
+          values: '0+0x80'
+        - series: 'probe_success{instance="https://h1",job="blackbox"}'
+          values: '0+0x80'
+        - series: 'probe_success{instance="https://h2",job="blackbox"}'
+          values: '1+0x80'
+        - series: 'probe_success{instance="https://h3",job="blackbox"}'
+          values: '1+0x80'
+        - series: 'probe_success{instance="https://h4",job="blackbox"}'
+          values: '1+0x80'
+        - series: 'probe_success{instance="https://h5",job="blackbox"}'
+          values: '1+0x80'
+        - series: 'probe_success{instance="http://caddy:8080/health",job="blackbox-internal"}'
+          values: '1+0x80'
+    alert_rule_test:
+      - eval_time: 30m
+        alertname: ExternalPathDown
+        exp_alerts: []
+
+  # Everything dark including Caddy itself: that is Caddy's problem, so the
+  # path alert must not claim the applications are fine.
+  - interval: 1m
+    input_series:
+        - series: 'probe_success{instance="https://h0",job="blackbox"}'
+          values: '0+0x80'
+        - series: 'probe_success{instance="https://h1",job="blackbox"}'
+          values: '0+0x80'
+        - series: 'probe_success{instance="https://h2",job="blackbox"}'
+          values: '0+0x80'
+        - series: 'probe_success{instance="https://h3",job="blackbox"}'
+          values: '0+0x80'
+        - series: 'probe_success{instance="https://h4",job="blackbox"}'
+          values: '0+0x80'
+        - series: 'probe_success{instance="https://h5",job="blackbox"}'
+          values: '0+0x80'
+        - series: 'probe_success{instance="http://caddy:8080/health",job="blackbox-internal"}'
+          values: '0+0x80'
+    alert_rule_test:
+      - eval_time: 30m
+        alertname: ExternalPathDown
+        exp_alerts: []
+      - eval_time: 30m
+        alertname: InternalProbeDown
+        exp_alerts:
+          - exp_labels:
+              severity: critical
+              instance: "http://caddy:8080/health"
+              job: blackbox-internal
+            exp_annotations:
+              summary: "Caddy is not answering on the Docker network"
+              description: "The internal health endpoint stopped responding, which means Caddy itself is in trouble rather than the network to it."
+

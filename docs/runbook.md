@@ -84,6 +84,40 @@ A watched unit is not running, or sat in the failed state for 15 minutes.
 Watched units are `telegram-bot`, `restic-backup`, `restic-restore-check`,
 `backup-alert`, `image-update-check` and `docker`.
 
+### `ExternalPathDown`
+Caddy is answering on the Docker network while most public hostnames are not,
+which means the applications are fine and the path to them is not. Nothing here
+needs restarting; it is the wifi link, the router, or the hairpin back to this
+host. The individual `EndpointDown` alerts are suppressed by an Alertmanager
+inhibit rule while this is firing, so one network fault reads as one alert
+rather than nine dead services.
+
+This happened on 20 September and again on 4 October, and both times it was
+indistinguishable from everything being broken, because every public probe
+leaves the house and comes back through the router.
+
+```bash
+# did the requests reach Caddy at all?
+sudo tail -200 /mnt/storage/config/caddy/logs/access.log | jq -r \
+  '"\(.request.host)  \(.status)  \(.duration)"'
+```
+
+### `InternalProbeDown`
+The internal health endpoint stopped answering, so Caddy itself is in trouble
+rather than the network to it. This also matters because `ExternalPathDown`
+cannot fire while it is true: without this alert, a broken internal probe would
+silently stop suppressing anything and the old nine-alert storm would return.
+
+### Reading the Caddy access log
+Every site logs to `/mnt/storage/config/caddy/logs/access.log` as JSON, rotating
+at 50 MiB and keeping ten files or a week, whichever comes first. Blackbox's
+probes are about 99% of it at 64 MiB a day; they are kept deliberately, because
+whether a probe reached Caddy is usually the question being asked.
+
+Requests arrive with the public IP as `remote_ip` rather than a LAN address.
+That is the hairpin, not a misconfiguration: the hostnames resolve to this
+house's public address even from inside it.
+
 ### `EndpointDown` with `ContainerMissing`
 Both firing means the container died. `EndpointDown` **alone** means the
 container is running fine and something in front of it is broken — Caddy lost
