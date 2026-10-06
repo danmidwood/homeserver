@@ -1,6 +1,6 @@
 - name: Pull the Vaultwarden Docker image
   community.docker.docker_image_pull:
-    name: "vaultwarden/server:1.37.3@sha256:1587c45feaa479f1f5e8af3b00eded36bff77bcf1880cf8dbf0541706dd470e0"
+    name: "vaultwarden/server:1.37.4@sha256:efb3cde962015fcc036b2ea625242248611943b27212ebf4392841fb30fad055"
     pull: not_present
 
 - name: Create Vaultwarden data directory
@@ -14,7 +14,7 @@
 - name: Run Vaultwarden container
   community.docker.docker_container:
     name: "vaultwarden"
-    image: "vaultwarden/server:1.37.3@sha256:1587c45feaa479f1f5e8af3b00eded36bff77bcf1880cf8dbf0541706dd470e0"
+    image: "vaultwarden/server:1.37.4@sha256:efb3cde962015fcc036b2ea625242248611943b27212ebf4392841fb30fad055"
     labels:
       # Checked daily against the registry's tag list for anything newer
       # than the tag pinned above. The digest pin freezes this exact
