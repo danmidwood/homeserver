@@ -1,6 +1,6 @@
 - name: Pull the Actual Budget Docker image
   community.docker.docker_image_pull:
-    name: "actualbudget/actual-server:26.9.0@sha256:552beab3dec8c93d46b8b9245612d63c3f123b8a45063a474f53e229b17621d3"
+    name: "actualbudget/actual-server:26.10.0@sha256:24645e971da6bb1a1f953d6859e307a0b29be1e8b4130a35b3220c209b5b860c"
     pull: not_present
 
 - name: Create Actual Budget data directory
@@ -15,7 +15,7 @@
 - name: Run Actual Budget container
   community.docker.docker_container:
     name: "actual_budget"
-    image: "actualbudget/actual-server:26.9.0@sha256:552beab3dec8c93d46b8b9245612d63c3f123b8a45063a474f53e229b17621d3"
+    image: "actualbudget/actual-server:26.10.0@sha256:24645e971da6bb1a1f953d6859e307a0b29be1e8b4130a35b3220c209b5b860c"
     labels:
       # Checked daily against the registry's tag list for anything newer
       # than the tag pinned above. The digest pin freezes this exact
