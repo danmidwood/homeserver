@@ -1,6 +1,6 @@
 - name: Pull the Caddy Docker image
   community.docker.docker_image_pull:
-    name: "caddy:2.11.4@sha256:844f60b64e4724a5aa8245e019dace0d3f199f7433ce6c57676cb30a920dbad9"
+    name: "caddy:2.11.7@sha256:f2a1290d0463aad60660d4ec134943f183ee2a5f6c3eb7bf32dd984f2f020772"
     pull: not_present
 
 - name: Create Caddy Docker network
@@ -167,7 +167,7 @@
 - name: Run Caddy container
   community.docker.docker_container:
     name: "caddy"
-    image: "caddy:2.11.4@sha256:844f60b64e4724a5aa8245e019dace0d3f199f7433ce6c57676cb30a920dbad9"
+    image: "caddy:2.11.7@sha256:f2a1290d0463aad60660d4ec134943f183ee2a5f6c3eb7bf32dd984f2f020772"
     labels:
       # Checked daily against the registry's tag list for anything newer
       # than the tag pinned above. The digest pin freezes this exact
