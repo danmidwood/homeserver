@@ -627,8 +627,20 @@ the defence that matters is the capability boundary: a session that is entirely
 taken over can still only run the read-only queries and start those three
 units.
 
-**Rate limits.** Four sessions an hour at most, and an alert is triaged once
-per firing. Both are counted in `/var/lib/alert-triage/state`.
+**Rate limits.** Four sessions an hour at most, and an alertname is looked at
+again no sooner than an hour whatever has changed within it. Alerts are grouped
+by name the way Alertmanager groups its notifications, so one
+`ImageUpdateAvailable` covering three containers is one investigation. State
+lives in `/var/lib/alert-triage/state`; clearing `handled-fingerprints` and
+`last-triaged` makes it re-triage everything currently firing, which is how to
+test it.
+
+**Claude itself** comes from the `claude-code` AUR package, installed by the
+`common` role to `/usr/bin/claude`. The official installer puts a binary in one
+user's `~/.local` instead, which is outside this repository and unreadable by
+the triage account -- that account cannot enter `/home/daniel`, which is the
+point of it. The package also sets `DISABLE_UPDATES`, so pacman holds the
+version like everything else here.
 
 ---
 

@@ -8,6 +8,11 @@ alerttriage_log_dir: /var/log/alert-triage
 # decorative.
 alerttriage_credential_source: /home/daniel/.claude/.credentials.json
 
+# Installed system-wide by the common role. The per-user install the official
+# script produces lives under /home/daniel, which this account deliberately
+# cannot enter.
+alerttriage_claude_binary: /usr/bin/claude
+
 alerttriage_alertmanager_url: "http://localhost:9093"
 alerttriage_prometheus_url: "http://localhost:9090"
 
@@ -27,5 +32,9 @@ alerttriage_ignored_alerts:
 
 # A fix that re-raises its own alert must not start a loop, and a flapping
 # alert must not run up cost. Both are counted in the state file.
+#
+# The cooldown is per alertname. A group that gains or loses a member looks new
+# by its key, which on a flapping alert would mean a session every poll; this
+# is how long to leave it before looking again whatever has changed.
 alerttriage_max_runs_per_hour: 4
-alerttriage_remediation_cooldown_minutes: 60
+alerttriage_cooldown_minutes: 60

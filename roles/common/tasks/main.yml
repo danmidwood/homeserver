@@ -148,3 +148,20 @@
     mode: '0600'
     state: file
   when: user_passwords_file.stat.exists
+
+- name: Install Claude Code
+  # From the AUR rather than the official installer, which puts a binary in one
+  # user's ~/.local and leaves it outside this repository. The package fetches
+  # the same upstream binary against a published checksum, installs it to
+  # /usr/bin, and sets DISABLE_UPDATES so pacman holds the version instead of
+  # the tool updating itself -- which is how every other version on this host
+  # is managed.
+  #
+  # The alert triage agent needs it readable: that account cannot enter
+  # /home/daniel, which is the point of running it as a separate user.
+  kewlfft.aur.aur:
+    name: claude-code
+    use: makepkg
+    state: present
+  become: true
+  become_user: daniel
