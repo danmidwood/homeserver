@@ -1,0 +1,21 @@
+[Unit]
+Description=Triage firing alerts
+After=network-online.target docker.service
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User={{ alerttriage_user }}
+Group={{ alerttriage_user }}
+# Long enough for several sessions in one poll, short enough that a wedged run
+# does not block the next.
+TimeoutStartSec=45min
+ExecStart=/usr/local/bin/alert-triage.sh
+# sudo requires this to be false, and the agent's only route to root is the two
+# sudo wrappers. Setting it true makes both fail in a way that looks like a
+# permissions bug, which is what happened to the Telegram bot.
+NoNewPrivileges=false
+PrivateTmp=true
+ProtectHome=read-only
+ProtectSystem=strict
+ReadWritePaths={{ alerttriage_home }} {{ alerttriage_log_dir }}

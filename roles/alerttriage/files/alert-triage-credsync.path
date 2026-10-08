@@ -1,0 +1,8 @@
+[Unit]
+Description=Watch for a refreshed Claude credential
+
+[Path]
+PathChanged=/home/daniel/.claude/.credentials.json
+
+[Install]
+WantedBy=paths.target

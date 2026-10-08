@@ -1,0 +1,9 @@
+[Unit]
+Description=Poll Alertmanager for alerts to triage
+
+[Timer]
+OnBootSec=10min
+OnUnitActiveSec=5min
+
+[Install]
+WantedBy=timers.target

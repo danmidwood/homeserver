@@ -1,0 +1,11 @@
+[Unit]
+Description=Copy the Claude credential for the alert triage agent
+
+[Service]
+Type=oneshot
+# The copy is made read-only so the agent's session cannot write a refreshed
+# token back. Two processes refreshing from one OAuth credential would rotate
+# each other's tokens; this way the agent only ever reads, and a credential
+# that has gone stale stops triage rather than breaking the interactive login.
+ExecStart=/usr/bin/install -o {{ alerttriage_user }} -g {{ alerttriage_user }} -m 0400 \
+  {{ alerttriage_credential_source }} {{ alerttriage_home }}/claude/.credentials.json

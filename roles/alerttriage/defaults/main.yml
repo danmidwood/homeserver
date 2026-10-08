@@ -1,0 +1,31 @@
+alerttriage_user: alerttriage
+alerttriage_home: /var/lib/alert-triage
+alerttriage_log_dir: /var/log/alert-triage
+
+# Where the credential is copied from. The agent authenticates as this account
+# through a read-only copy, because the alternative -- running as daniel, who
+# has unrestricted passwordless sudo -- would leave the allowlist below
+# decorative.
+alerttriage_credential_source: /home/daniel/.claude/.credentials.json
+
+alerttriage_alertmanager_url: "http://localhost:9093"
+alerttriage_prometheus_url: "http://localhost:9090"
+
+# Units the agent may restart, and the whole of what it can change. Each is a
+# job Ansible installs, so starting one re-runs managed code and alters no
+# managed state: nothing here can be undone by a later deploy, because nothing
+# here writes configuration. Anything needing a config change is reported for a
+# human to put through the repository instead.
+alerttriage_remediable_units:
+  - image-update-check.service
+  - vikunja-token-metrics.service
+  - timemachine-snapshot.service
+
+# Alerts the agent is never woken for. Watchdog fires permanently by design.
+alerttriage_ignored_alerts:
+  - Watchdog
+
+# A fix that re-raises its own alert must not start a loop, and a flapping
+# alert must not run up cost. Both are counted in the state file.
+alerttriage_max_runs_per_hour: 4
+alerttriage_remediation_cooldown_minutes: 60

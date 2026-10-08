@@ -1,0 +1,12 @@
+# Managed by Ansible. Do not edit on the host.
+#
+# The complete privileged capability of the alert triage agent. Both entries
+# are exact paths with no wildcards: the scripts validate their own arguments,
+# because sudo cannot express "a unit name" without a wildcard and a wildcard
+# here would hand the agent the machine.
+#
+# alert-query is read-only. alert-remediate can start three units and nothing
+# else. Between them they are the entire blast radius of a prompt injection
+# carried in an alert's text.
+{{ alerttriage_user }} ALL=(root) NOPASSWD: /usr/local/bin/alert-query
+{{ alerttriage_user }} ALL=(root) NOPASSWD: /usr/local/bin/alert-remediate

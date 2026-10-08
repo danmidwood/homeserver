@@ -1,0 +1,75 @@
+#!/bin/bash
+#
+# The agent's only way to look at the host. Every subcommand is read-only and
+# every argument is validated here rather than in sudoers, because sudo cannot
+# express "a unit name" without a wildcard, and a wildcard in that file would
+# defeat the privilege model the rest of this host is built on.
+#
+# Managed by Ansible. Do not edit on the host.
+set -euo pipefail
+
+usage() {
+  cat <<'EOF'
+alert-query <subcommand> [argument]
+
+  alerts                    every firing alert, as JSON
+  containers                name, status and image of every container
+  disk                      filesystem usage
+  units                     state of the units this host watches
+  journal <unit>            last 80 lines for one systemd unit
+  logs <container>          last 80 log lines for one container
+  promql <query>            evaluate a PromQL expression
+  script <name>             print a deployed script from /usr/local/bin
+EOF
+}
+
+# A name that could be a unit, container or file. Anything outside this set is
+# refused before it reaches a command.
+safe_name() {
+  [[ "$1" =~ ^[A-Za-z0-9._@-]+$ ]] || { echo "refused: unsafe name" >&2; exit 2; }
+}
+
+cmd="${1:-}"
+arg="${2:-}"
+
+case "$cmd" in
+  alerts)
+    curl -sf --max-time 20 "{{ alerttriage_alertmanager_url }}/api/v2/alerts"
+    ;;
+  containers)
+    docker ps --all --format '{{ "{{" }}.Names{{ "}}" }}\t{{ "{{" }}.Status{{ "}}" }}\t{{ "{{" }}.Image{{ "}}" }}'
+    ;;
+  disk)
+    df -h
+    ;;
+  units)
+    systemctl list-units --all --no-pager --no-legend \
+      'image-update-check.*' 'vikunja-token-metrics.*' 'timemachine-snapshot.*' \
+      'restic-backup.*' 'restic-restore-check.*' 'telegram-bot.*' 'docker.service' \
+      'smb.service' 'avahi-daemon.service' 'docker-prune.*'
+    ;;
+  journal)
+    safe_name "$arg"
+    journalctl -u "$arg" --no-pager -n 80
+    ;;
+  logs)
+    safe_name "$arg"
+    # Only a container that exists, so this cannot be used to probe the host.
+    docker ps --all --format '{{ "{{" }}.Names{{ "}}" }}' | grep -qxF "$arg" \
+      || { echo "refused: no such container" >&2; exit 2; }
+    docker logs "$arg" --tail 80 2>&1
+    ;;
+  promql)
+    [[ -n "$arg" ]] || { echo "refused: empty query" >&2; exit 2; }
+    curl -sf --max-time 20 -G "{{ alerttriage_prometheus_url }}/api/v1/query" --data-urlencode "query=${arg}"
+    ;;
+  script)
+    safe_name "$arg"
+    [[ -f "/usr/local/bin/${arg}" ]] || { echo "refused: no such script" >&2; exit 2; }
+    cat "/usr/local/bin/${arg}"
+    ;;
+  *)
+    usage
+    exit 2
+    ;;
+esac

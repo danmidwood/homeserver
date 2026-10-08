@@ -1,0 +1,40 @@
+#!/bin/bash
+#
+# The whole of what the agent can change on this host.
+#
+# Every unit below is one Ansible installs, so starting it re-runs managed code
+# and writes no configuration. That is the property that makes this safe to
+# automate: a deploy cannot undo it, because it changed nothing a deploy
+# manages. Anything that would need a file edited belongs in the repository,
+# where a human reads the diff first.
+#
+# This script cannot edit a file, and deliberately has no branch that does.
+#
+# Managed by Ansible. Do not edit on the host.
+set -euo pipefail
+
+ALLOWED=(
+{% for unit in alerttriage_remediable_units %}
+  "{{ unit }}"
+{% endfor %}
+)
+
+unit="${1:-}"
+
+if [[ -z "$unit" ]]; then
+  printf 'alert-remediate <unit>\n\nAllowed units:\n'
+  printf '  %s\n' "${ALLOWED[@]}"
+  exit 2
+fi
+
+for a in "${ALLOWED[@]}"; do
+  if [[ "$unit" == "$a" ]]; then
+    logger -t alert-remediate "starting ${unit} on the triage agent's request"
+    systemctl start --no-block "$unit"
+    echo "started ${unit}"
+    exit 0
+  fi
+done
+
+echo "refused: ${unit} is not a remediable unit" >&2
+exit 2

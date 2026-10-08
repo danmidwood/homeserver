@@ -1,0 +1,136 @@
+- name: Create the alert triage user
+  # No shell and no docker group. Docker group membership is equivalent to
+  # root, and this account exists precisely to not have that.
+  ansible.builtin.user:
+    name: "{{ alerttriage_user }}"
+    system: true
+    shell: /usr/sbin/nologin
+    home: "{{ alerttriage_home }}"
+    create_home: true
+
+- name: Create the triage directories
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: directory
+    owner: "{{ alerttriage_user }}"
+    group: "{{ alerttriage_user }}"
+    mode: '0750'
+  loop:
+    - "{{ alerttriage_home }}"
+    - "{{ alerttriage_home }}/claude"
+    - "{{ alerttriage_home }}/state"
+    - "{{ alerttriage_log_dir }}"
+
+- name: Give the agent the Telegram credentials
+  # Its own copy, so it can report without the bot running and without reading
+  # anything else the bot holds.
+  ansible.builtin.copy:
+    content: "{{ item.value }}"
+    dest: "{{ alerttriage_home }}/{{ item.name }}"
+    owner: "{{ alerttriage_user }}"
+    group: "{{ alerttriage_user }}"
+    mode: '0400'
+  loop:
+    - { name: telegram_token, value: "{{ telegram_bot_token }}" }
+    - { name: telegram_chat_id, value: "{{ telegram_chat_id }}" }
+  loop_control:
+    label: "{{ item.name }}"
+  no_log: true
+
+- name: Install the read-only query wrapper
+  ansible.builtin.template:
+    src: alert-query.j2
+    dest: /usr/local/bin/alert-query
+    owner: root
+    group: root
+    mode: '0755'
+    validate: 'bash -n %s'
+
+- name: Install the remediation wrapper
+  ansible.builtin.template:
+    src: alert-remediate.j2
+    dest: /usr/local/bin/alert-remediate
+    owner: root
+    group: root
+    mode: '0755'
+    validate: 'bash -n %s'
+
+- name: Install the sudoers rules
+  ansible.builtin.template:
+    src: sudoers.j2
+    dest: /etc/sudoers.d/alert-triage
+    owner: root
+    group: root
+    mode: '0440'
+    validate: 'visudo -cf %s'
+
+- name: Install the triage script
+  ansible.builtin.template:
+    src: alert-triage.sh.j2
+    dest: /usr/local/bin/alert-triage.sh
+    owner: root
+    group: root
+    mode: '0755'
+    validate: 'bash -n %s'
+
+- name: Install the triage units
+  ansible.builtin.template:
+    src: "{{ item }}.j2"
+    dest: "/etc/systemd/system/{{ item }}"
+    owner: root
+    group: root
+    mode: '0644'
+  loop:
+    - alert-triage.service
+    - alert-triage-credsync.service
+  notify: Reload systemd for alert triage
+
+- name: Install the triage timer and credential watch
+  ansible.builtin.copy:
+    src: "{{ item }}"
+    dest: "/etc/systemd/system/{{ item }}"
+    owner: root
+    group: root
+    mode: '0644'
+  loop:
+    - alert-triage.timer
+    - alert-triage-credsync.path
+  notify: Reload systemd for alert triage
+
+- name: Rotate the triage log
+  ansible.builtin.copy:
+    content: |
+      # Managed by Ansible. Do not edit on the host.
+      {{ alerttriage_log_dir }}/triage.log {
+        weekly
+        rotate 8
+        compress
+        missingok
+        notifempty
+        copytruncate
+      }
+    dest: /etc/logrotate.d/alert-triage
+    owner: root
+    group: root
+    mode: '0644'
+
+- name: Flush handlers so systemd sees the units before they are enabled
+  ansible.builtin.meta: flush_handlers
+
+- name: Copy the credential now
+  # The path unit only fires on a change, so without this the agent has no
+  # credential until the next time the interactive session refreshes one.
+  ansible.builtin.systemd:
+    name: alert-triage-credsync.service
+    state: started
+  changed_when: false
+
+- name: Enable the credential watch and the triage timer
+  ansible.builtin.systemd:
+    name: "{{ item }}"
+    enabled: true
+    state: started
+    daemon_reload: true
+  loop:
+    - alert-triage-credsync.path
+    - alert-triage.timer

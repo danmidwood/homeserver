@@ -573,6 +573,65 @@ stops at editing pins rather than deploying.
 
 ---
 
+## Automated alert triage
+
+A timer polls Alertmanager every five minutes and hands each newly firing alert
+to a headless Claude Code session, which investigates read-only and reports to
+Telegram. It may re-run one of three units and can change nothing else.
+
+```bash
+systemctl list-timers alert-triage.timer
+journalctl -u alert-triage -n 40            # one line per alert handled
+tail -200 /var/log/alert-triage/triage.log  # the full reports
+```
+
+The log is the thing to read when picking an investigation back up: it records
+what was queried, what was found and what the agent could not determine.
+
+**What it can do.** `alert-query` is read-only -- alerts, containers, disk,
+units, a unit's journal, a container's logs, a PromQL expression, and the text
+of a deployed script. `alert-remediate` starts one of
+`image-update-check.service`, `vikunja-token-metrics.service` or
+`timemachine-snapshot.service`. Those are the only privileged commands in its
+sudoers file, and both validate their own arguments, because sudo cannot
+express "a unit name" without a wildcard.
+
+**Why only those three units.** Each is a job Ansible installs, so starting one
+re-runs managed code and writes no configuration. A deploy cannot undo it,
+because it changed nothing a deploy manages. Anything needing a file edited is
+reported for a human to put through this repository; the agent has no way to
+edit a file, and `alert-remediate` has no branch that could.
+
+**Adding a unit to the allowlist** means asking whether re-running it can lose
+anything and whether a deploy could revert it. "Restart an unhealthy container"
+sounds safe until it is Authelia and six applications lose their login.
+
+**The credential.** The agent authenticates with a read-only copy of the
+interactive login's OAuth token, refreshed into place by a path unit watching
+`~/.claude/.credentials.json`. It runs as its own unprivileged account rather
+than as `daniel`, who has unrestricted passwordless sudo and would make the
+allowlist meaningless. The copy is mode 0400 so the agent's session cannot
+write a rotated token back and invalidate the interactive one.
+
+If the interactive session is logged out long enough for the token to expire,
+triage stops until the next login. It logs "no credential present" and exits.
+
+```bash
+systemctl status alert-triage-credsync.path
+sudo systemctl start alert-triage-credsync.service   # copy it now
+```
+
+**Prompt injection.** Alert annotations carry container labels and log output,
+which an attacker could influence. The prompt says to treat them as data, but
+the defence that matters is the capability boundary: a session that is entirely
+taken over can still only run the read-only queries and start those three
+units.
+
+**Rate limits.** Four sessions an hour at most, and an alert is triaged once
+per firing. Both are counted in `/var/lib/alert-triage/state`.
+
+---
+
 ## Gotchas discovered the hard way
 
 - **Security keys do not work on iOS, which is why TOTP is enabled.** Every
