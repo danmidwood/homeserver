@@ -220,14 +220,34 @@ list_tags() {
   local registry="$1" repo="$2" token="$3"
   local host; host="$(registry_host "$registry")"
   local url="https://${host}/v2/${repo}/tags/list?n=1000"
-  local hdr body next
+  local hdr body next tags attempt first=1
 
   while [[ -n "$url" ]]; do
     hdr="$(mktemp)"
-    body="$(curl -sf "${RETRY[@]}" --max-time 60 -D "$hdr" -H "Authorization: Bearer ${token}" "$url")" || {
+    # Docker Hub occasionally answers 200 with the tags field null. curl's -f
+    # only fails on an HTTP error and the retries above only cover a transport
+    # one, so that response passes every existing check and arrives here as a
+    # repository with no tags -- which is how linuxserver/kavita came to be
+    # reported as unchecked on 8 October while being perfectly reachable a
+    # minute later. A real repository always has at least one tag, so an empty
+    # first page is retried rather than believed.
+    #
+    # Only the first page: a later page is fetched because a Link header
+    # pointed at it, and an empty one there is the end of the listing rather
+    # than a bad answer.
+    for attempt in 1 2 3; do
+      body="$(curl -sf "${RETRY[@]}" --max-time 60 -D "$hdr" -H "Authorization: Bearer ${token}" "$url")" || {
+        rm -f "$hdr"; return 1
+      }
+      tags="$(printf '%s\n' "$body" | jq -r '.tags[]? // empty')"
+      [[ -n "$tags" || "$first" -eq 0 ]] && break
+      [[ "$attempt" -lt 3 ]] && sleep 3
+    done
+    if [[ -z "$tags" && "$first" -eq 1 ]]; then
       rm -f "$hdr"; return 1
-    }
-    printf '%s\n' "$body" | jq -r '.tags[]? // empty'
+    fi
+    first=0
+    [[ -n "$tags" ]] && printf '%s\n' "$tags"
     next="$(grep -i '^link:' "$hdr" | sed -n 's/.*<\([^>]*\)>.*/\1/p' | head -1)"
     rm -f "$hdr"
     if [[ -n "$next" ]]; then url="https://${host}${next}"; else url=""; fi
