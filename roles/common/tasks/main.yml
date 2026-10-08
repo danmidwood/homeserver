@@ -131,3 +131,20 @@
     name: paccache.timer
     enabled: true
     state: started
+
+- name: Check whether the secrets file is present
+  ansible.builtin.stat:
+    path: "{{ playbook_dir }}/../user_passwords.yml"
+  register: user_passwords_file
+
+- name: Keep the secrets file readable only by its owner
+  # It holds every credential this host is built with. It is not in git and
+  # Ansible does not write it, so this only corrects the mode of whatever is
+  # there -- which arrived at 0644, readable by any account that could reach
+  # it. Only the 0700 on the home directory above it was keeping it private,
+  # and one permission away from not.
+  ansible.builtin.file:
+    path: "{{ playbook_dir }}/../user_passwords.yml"
+    mode: '0600'
+    state: file
+  when: user_passwords_file.stat.exists
