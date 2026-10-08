@@ -26,7 +26,16 @@ alerttriage_remediable_units:
   - vikunja-token-metrics.service
   - timemachine-snapshot.service
 
-# Alerts the agent is never woken for. Watchdog fires permanently by design.
+# Severities worth a session. Alerts at info severity report a state of the
+# world rather than a fault -- ImageUpdateAvailable says a newer tag exists,
+# which is true, already in the alert, and resolved by a human editing a pinned
+# version. Triaging those spent a session to conclude "not a fault" every time.
+alerttriage_triaged_severities:
+  - warning
+  - critical
+
+# Alerts the agent is never woken for whatever their severity. Watchdog fires
+# permanently by design and carries no severity label at all.
 alerttriage_ignored_alerts:
   - Watchdog
 

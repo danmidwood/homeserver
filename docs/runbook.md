@@ -627,6 +627,13 @@ the defence that matters is the capability boundary: a session that is entirely
 taken over can still only run the read-only queries and start those three
 units.
 
+**What it is woken for.** Warning and critical only, set by
+`alerttriage_triaged_severities`. Alerts at info severity describe a state of
+the world rather than a fault: ImageUpdateAvailable says a newer tag exists,
+which is true, already in the alert, and fixed by a human editing a pinned
+version. Triaging those spent a session to answer "not a fault" every time.
+Watchdog is excluded by name as well, carrying no severity label at all.
+
 **Rate limits.** Four sessions an hour at most, and an alertname is looked at
 again no sooner than an hour whatever has changed within it. Alerts are grouped
 by name the way Alertmanager groups its notifications, so one

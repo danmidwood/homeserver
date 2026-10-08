@@ -38,9 +38,11 @@ alerts="$(sudo -n alert-query alerts 2>/dev/null)" || { note "could not reach Al
 # one investigation, not three sessions reaching the same conclusion and three
 # messages saying it.
 ignored='{{ alerttriage_ignored_alerts | join("|") }}'
-mapfile -t groups < <(printf '%s' "$alerts" | jq -r --arg ig "$ignored" '
+severities='{{ alerttriage_triaged_severities | join("|") }}'
+mapfile -t groups < <(printf '%s' "$alerts" | jq -r --arg ig "$ignored" --arg sev "$severities" '
   [ .[] | select(.status.state == "active")
-        | select(.labels.alertname | test("^(" + $ig + ")$") | not) ]
+        | select(.labels.alertname | test("^(" + $ig + ")$") | not)
+        | select((.labels.severity // "none") | test("^(" + $sev + ")$")) ]
   | group_by(.labels.alertname)[]
   | .[0].labels.alertname' 2>/dev/null)
 
@@ -51,8 +53,9 @@ awk -v cutoff=$((now - 3600)) '$1 > cutoff' "$RUNS" > "${RUNS}.tmp" && mv "${RUN
 for name in "${groups[@]}"; do
   [[ -n "$name" ]] || continue
 
-  payload="$(printf '%s' "$alerts" | jq -c --arg n "$name" \
-    '[ .[] | select(.status.state == "active") | select(.labels.alertname == $n) ]')"
+  payload="$(printf '%s' "$alerts" | jq -c --arg n "$name" --arg sev "$severities" \
+    '[ .[] | select(.status.state == "active") | select(.labels.alertname == $n)
+           | select((.labels.severity // "none") | test("^(" + $sev + ")$")) ]')"
 
   # Keyed on the members, not the name alone, so a group that gains an alert is
   # looked at again while an unchanged one is left alone.
