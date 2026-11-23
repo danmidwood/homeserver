@@ -33,12 +33,23 @@
     backup: yes
   become: yes
 
-- name: Ensure seagate usb drive is /etc/fstab
+- name: Remove the Seagate USB drive from /etc/fstab
+  # The drive is gone, and its entry was the only one here without `nofail`,
+  # so a boot without it attached depended on systemd deciding the mount was
+  # not critical rather than on anything this repository declared.
+  #
+  # `state: absent` rather than deleting the task: Ansible does not retract
+  # what it once wrote, so removing the task would keep a rebuilt host clean
+  # while leaving the line on this one indefinitely. The regexp also takes the
+  # hand-written comment that sat above the entry, which was never managed
+  # here and would otherwise head a section with nothing in it.
+  #
+  # Delete this task once it has run everywhere, which for one host means the
+  # next deploy.
   ansible.builtin.lineinfile:
     path: /etc/fstab
-    line: "UUID=5E28-32A7  /mnt/seagate    exfat           defaults,uid=1000,gid=1000 0 0"
-    state: present
-    regexp: "^UUID=5E28-32A7"
+    regexp: "^(# Seagate Expansion|UUID=5E28-32A7)"
+    state: absent
     backup: yes
   become: yes
 
