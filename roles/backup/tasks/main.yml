@@ -28,6 +28,12 @@
     mode: '0700'
 
 - name: Template restic environment file
+  # no_log because the rendered file is nothing but secrets: the restic
+  # repository password, the B2 key pair, and the two pg_dump passwords moved
+  # here out of the 0755 backup script. Without it a `-v` or `--diff` run
+  # prints the lot to the terminal, which is the same mistake in a different
+  # place. The cost is that a failure to render reports without detail.
+  no_log: true
   template:
     src: restic.env.j2
     dest: /etc/restic/env

@@ -18,8 +18,22 @@ sqlite3 /mnt/storage/config/authelia/data/db.sqlite3 ".backup '${DUMP_DIR}/authe
 # of untitled PDFs. Dumped rather than copied for the reason given above.
 sqlite3 {{ paperless_config_dir }}/data/db.sqlite3 ".backup '${DUMP_DIR}/paperless.sqlite3'"
 
-docker exec -e PGPASSWORD="{{ vikunja_db_password }}" vikunja-postgres pg_dump -U vikunja vikunja > "${DUMP_DIR}/vikunja.sql"
-docker exec -e PGPASSWORD="{{ immich_db_password }}" immich-postgres pg_dump -U immich immich > "${DUMP_DIR}/immich.sql"
+# Read from the environment, not templated in. This file is 0755, so anything
+# written into it is readable by every account on the host -- and was read:
+# `alert-query script restic-backup.sh` prints any file in /usr/local/bin, and
+# on 23 November it printed both of these passwords into a triage session.
+# They now come from /etc/restic/env, which is 0600 root:root and which the
+# unit already loads as its EnvironmentFile.
+#
+# `:?` rather than bare expansion: `set -u` catches a variable that is unset,
+# but not one set to the empty string, and an empty PGPASSWORD would make
+# pg_dump fail on authentication in a way that reads like a database fault
+# rather than a missing secret.
+: "${VIKUNJA_DB_PASSWORD:?not set; expected from /etc/restic/env}"
+: "${IMMICH_DB_PASSWORD:?not set; expected from /etc/restic/env}"
+
+docker exec -e PGPASSWORD="${VIKUNJA_DB_PASSWORD}" vikunja-postgres pg_dump -U vikunja vikunja > "${DUMP_DIR}/vikunja.sql"
+docker exec -e PGPASSWORD="${IMMICH_DB_PASSWORD}" immich-postgres pg_dump -U immich immich > "${DUMP_DIR}/immich.sql"
 
 # The B2 key used here has no delete capability (ransomware protection - see README),
 # so this only ever adds snapshots. Pruning old ones requires the admin key kept off-server.
