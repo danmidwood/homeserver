@@ -271,7 +271,13 @@ collector is not enabled, so a failed unit alerts nobody.
 
 The disk rules watch every real filesystem rather than an enumerated list, so a
 mount added later is covered without editing rules. Pseudo-filesystems are
-excluded by `fstype`, and `/mnt/seagate` by mountpoint.
+excluded by `fstype`, and nothing is excluded by mountpoint except `/var`,
+which has its own stricter rule rather than no rule.
+
+`/mnt/seagate` used to be excluded by mountpoint. The drive was removed in
+November 2026 and the exclusion went with it, because an exclusion keyed on a
+mountpoint outlives the device behind it: whatever got mounted there next would
+have inherited silence from a disk that no longer existed.
 
 `/var` is carved out of `DiskSpaceLow` and given its own rule at the same
 threshold but `critical` severity. A full `/var` stops Docker writing and

@@ -110,24 +110,35 @@ tests:
         alertname: DiskSpaceLow
         exp_alerts: []
 
-  # A mountpoint excluded from disk-space alerting must never fire, even
-  # well under threshold and on a steadily decreasing trend.
+  # A steadily declining filesystem must fire DiskWillFillSoon. This case used
+  # to assert the opposite for /mnt/seagate, which was excluded by mountpoint;
+  # the drive is gone and the exclusion with it, so the same series now tests
+  # what the rules are actually for. It is the only coverage DiskWillFillSoon
+  # has, which is why this was repointed rather than deleted.
+  #
+  # Losing a byte a minute is 1440 a day, so the four-day projection from a
+  # starting 700 is far below zero from the first fit onwards -- comfortably
+  # longer than the rule's 6h `for`, which is what 420m leaves room for.
   - interval: 1m
     input_series:
-      - series: 'node_filesystem_avail_bytes{instance="xps",job="node",device="/dev/sdb1",fstype="ext4",mountpoint="/mnt/seagate"}'
+      - series: 'node_filesystem_avail_bytes{instance="xps",job="node",device="/dev/sdb1",fstype="ext4",mountpoint="/mnt/storage"}'
         values: '700-1x420'
-      - series: 'node_filesystem_size_bytes{instance="xps",job="node",device="/dev/sdb1",fstype="ext4",mountpoint="/mnt/seagate"}'
+      - series: 'node_filesystem_size_bytes{instance="xps",job="node",device="/dev/sdb1",fstype="ext4",mountpoint="/mnt/storage"}'
         values: '100000+0x420'
     alert_rule_test:
       - eval_time: 420m
-        alertname: DiskSpaceCritical
-        exp_alerts: []
-      - eval_time: 420m
-        alertname: DiskSpaceLow
-        exp_alerts: []
-      - eval_time: 420m
         alertname: DiskWillFillSoon
-        exp_alerts: []
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+              instance: xps
+              job: node
+              device: /dev/sdb1
+              fstype: ext4
+              mountpoint: /mnt/storage
+            exp_annotations:
+              summary: "/mnt/storage is projected to fill within 4 days"
+              description: "Based on the last 24 hours of usage, /mnt/storage on xps runs out of space within 4 days."
 
   # 10% free on /var is above DiskSpaceLow's own threshold but must fire
   # VarSpaceCritical instead, and must not also fire DiskSpaceLow.

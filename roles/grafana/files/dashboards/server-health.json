@@ -167,7 +167,7 @@
       },
       "targets": [
         {
-          "expr": "100 * node_filesystem_avail_bytes{instance=\"xps\",fstype!~\"tmpfs|ramfs|overlay|squashfs\",mountpoint!=\"/mnt/seagate\"} / node_filesystem_size_bytes{instance=\"xps\",fstype!~\"tmpfs|ramfs|overlay|squashfs\",mountpoint!=\"/mnt/seagate\"}",
+          "expr": "100 * node_filesystem_avail_bytes{instance=\"xps\",fstype!~\"tmpfs|ramfs|overlay|squashfs\"} / node_filesystem_size_bytes{instance=\"xps\",fstype!~\"tmpfs|ramfs|overlay|squashfs\"}",
           "legendFormat": "{{mountpoint}}",
           "refId": "A",
           "datasource": {
