@@ -48,4 +48,10 @@
     env:
       TZ: "Europe/London"
       PUID: "1000"
-      GUID: "1000"
+      # PGID, not GUID. LinuxServer images read PUID and PGID; GUID is not a
+      # variable they look at, so the group fell back to their internal
+      # default of 911 and the container chowned /config to 1000:911 on every
+      # start -- while the task above sets the same directory to daniel:daniel
+      # (1000:1000). The two took turns, so any deploy following a Kavita
+      # restart reported a change and `changed=0` was unreachable.
+      PGID: "1000"
