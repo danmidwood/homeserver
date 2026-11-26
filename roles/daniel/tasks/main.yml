@@ -37,8 +37,7 @@
     repo: https://github.com/ohmyzsh/ohmyzsh.git
     dest: /home/daniel/.oh-my-zsh
     version: master
-    force: yes
-    update: yes
+    update: no
     accept_hostkey: yes
   become_user: daniel
 
