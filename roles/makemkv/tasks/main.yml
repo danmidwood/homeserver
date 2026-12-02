@@ -1,29 +1,21 @@
-- name: Install makemkv dependencies
-  ansible.builtin.package:
-    name:
-      - base-devel
-      - debugedit
-      - fakeroot
-      - ffmpeg
-      - pipewire-jack
-    state: present
+# This role now only undoes what it previously installed. Delete it, and its
+# entry in playbooks/xps.yml, once it has run everywhere -- which for one host
+# means the next deploy.
 
-- name: Add the SCSI Generic (sg) module and make sure it is loaded after reboots
+- name: Remove MakeMKV and MKVToolNix
+  # --recursive takes the dependencies nothing else needs with them: the JDK
+  # that makemkv-cli required a Java runtime for, libnet, and openssl-1.1.
+  community.general.pacman:
+    name:
+      - makemkv-cli
+      - mkvtoolnix-cli
+    state: absent
+    extra_args: --recursive
+  become: yes
+
+- name: Stop loading the SCSI Generic (sg) module at boot
   community.general.modprobe:
     name: sg
-    state: present
-    persistent: present
-
-- name: Install MakeMKV CLI tools from AUR
-  kewlfft.aur.aur:
-    name: makemkv-cli
-    use: makepkg
-    state: present
-  become: true
-  become_user: daniel
-
-- name: Install MKVToolNix
-  ansible.builtin.package:
-    name:
-      - mkvtoolnix-cli
-    state: present
+    state: absent
+    persistent: absent
+  become: yes

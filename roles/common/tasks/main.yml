@@ -8,6 +8,8 @@
       # reachable from the internet and btmp grows accordingly.
       - logrotate
       - pacman-contrib
+      # makepkg and the toolchain it needs, for the AUR build below.
+      - base-devel
       # openssl generates Authelia's secrets, Vikunja's signing key and the
       # FTPS certificate; python runs the Arch news collector. Both were
       # present only as dependencies of something else, which is not the same
