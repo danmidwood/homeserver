@@ -1,6 +1,6 @@
 - name: Pull the Grafana Docker image
   community.docker.docker_image_pull:
-    name: "grafana/grafana:13.3.1@sha256:0615ec4fbd4072004b7d86b46ded63013a74b7d6eb1119273dd89e8fa25c13cf"
+    name: "grafana/grafana:13.3.2@sha256:81556409ba48b2b922e0adb69a2511337d8ba7578f11962eefa6149a2d815101"
     pull: not_present
 
 - name: Create the Grafana data directory
@@ -94,7 +94,7 @@
 - name: Run Grafana container
   community.docker.docker_container:
     name: "grafana"
-    image: "grafana/grafana:13.3.1@sha256:0615ec4fbd4072004b7d86b46ded63013a74b7d6eb1119273dd89e8fa25c13cf"
+    image: "grafana/grafana:13.3.2@sha256:81556409ba48b2b922e0adb69a2511337d8ba7578f11962eefa6149a2d815101"
     labels:
       # Checked daily against the registry's tag list for anything newer
       # than the tag pinned above. The digest pin freezes this exact
