@@ -1,0 +1,5 @@
+halflife_image: "ghcr.io/danmidwood/halflife:0.1.0@sha256:b3765b9ffb3e1058dd44c560c2b09d35fd9657ffe1c5d19d3684db934ea2d28c"
+halflife_postgres_image: "postgres:18-alpine@sha256:d3e1620b530c944afa6e887d22eb899824da68e19c52024bf98f5220c88a65b2"
+
+halflife_config_dir: /mnt/storage/config/halflife
+halflife_url: "https://halflife.home.danmidwood.com"

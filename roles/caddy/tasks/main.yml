@@ -162,6 +162,11 @@
         import accesslog
         reverse_proxy paperless:8000
       }
+
+      halflife.home.danmidwood.com {
+        import accesslog
+        reverse_proxy halflife:8080
+      }
   notify: Reload Caddy
 
 - name: Run Caddy container

@@ -31,9 +31,11 @@ sqlite3 {{ paperless_config_dir }}/data/db.sqlite3 ".backup '${DUMP_DIR}/paperle
 # rather than a missing secret.
 : "${VIKUNJA_DB_PASSWORD:?not set; expected from /etc/restic/env}"
 : "${IMMICH_DB_PASSWORD:?not set; expected from /etc/restic/env}"
+: "${HALFLIFE_DB_PASSWORD:?not set; expected from /etc/restic/env}"
 
 docker exec -e PGPASSWORD="${VIKUNJA_DB_PASSWORD}" vikunja-postgres pg_dump -U vikunja vikunja > "${DUMP_DIR}/vikunja.sql"
 docker exec -e PGPASSWORD="${IMMICH_DB_PASSWORD}" immich-postgres pg_dump -U immich immich > "${DUMP_DIR}/immich.sql"
+docker exec -e PGPASSWORD="${HALFLIFE_DB_PASSWORD}" halflife-postgres pg_dump -U halflife halflife > "${DUMP_DIR}/halflife.sql"
 
 # The B2 key used here has no delete capability (ransomware protection - see README),
 # so this only ever adds snapshots. Pruning old ones requires the admin key kept off-server.

@@ -93,3 +93,14 @@ authelia_clients:
       - email
       - groups
       - offline_access
+  - id: halflife
+    name: Halflife
+    redirect_uris:
+      - https://halflife.home.danmidwood.com/auth/callback
+    # Halflife always sends a code challenge.
+    require_pkce: true
+    # It asks for no more than these, and identifies the account by its
+    # subject alone.
+    scopes:
+      - openid
+      - profile

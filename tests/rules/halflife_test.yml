@@ -1,0 +1,38 @@
+rule_files:
+  - ../../roles/prometheus/files/rules/halflife.yml
+
+evaluation_interval: 1m
+
+tests:
+  # A server that logs nothing at ERROR level: silence.
+  - interval: 1m
+    input_series:
+      - series: 'errors_total{instance="xps",job="halflife"}'
+        values: '0+0x30'
+    alert_rule_test:
+      - eval_time: 30m
+        alertname: HalflifeErrors
+        exp_alerts: []
+
+  # Two errors, which fire at once and clear 15 minutes later.
+  - interval: 1m
+    input_series:
+      - series: 'errors_total{instance="xps",job="halflife"}'
+        values: '0+0x10 2+0x30'
+    alert_rule_test:
+      - eval_time: 9m
+        alertname: HalflifeErrors
+        exp_alerts: []
+      - eval_time: 12m
+        alertname: HalflifeErrors
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+              instance: xps
+              job: halflife
+            exp_annotations:
+              summary: "Halflife logged errors"
+              description: "Halflife has logged 2 errors in the last 15 minutes. Check `docker logs halflife`."
+      - eval_time: 30m
+        alertname: HalflifeErrors
+        exp_alerts: []

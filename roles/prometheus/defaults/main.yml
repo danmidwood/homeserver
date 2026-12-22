@@ -43,6 +43,8 @@ monitored_containers:
   - caddy
   - ftp_server
   - grafana
+  - halflife
+  - halflife-postgres
   - immich-machine-learning
   - immich-postgres
   - immich-redis
@@ -71,6 +73,7 @@ monitored_endpoints:
   - https://budget.home.danmidwood.com
   - https://documents.home.danmidwood.com
   - https://grafana.home.danmidwood.com
+  - https://halflife.home.danmidwood.com
   - https://passwords.home.danmidwood.com
   - https://photos.home.danmidwood.com
   - https://plex.home.danmidwood.com/identity
@@ -81,3 +84,5 @@ monitored_endpoints:
 # nowhere else.
 monitored_internal_endpoints:
   - http://caddy:8080/health
+  # Answers 200 only while Halflife can reach its database.
+  - http://halflife:9100/readyz

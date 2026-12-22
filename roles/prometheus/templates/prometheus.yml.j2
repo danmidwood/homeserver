@@ -34,6 +34,12 @@ scrape_configs:
         labels:
           instance: "xps"
 
+  - job_name: "halflife"
+    static_configs:
+      - targets: ["halflife:9100"]
+        labels:
+          instance: "xps"
+
   # Blackbox is scraped once per endpoint. The relabeling passes each target
   # to the exporter as a URL parameter, then rewrites the address so
   # Prometheus actually talks to blackbox rather than to the endpoint.

@@ -1,0 +1,14 @@
+groups:
+  - name: halflife
+    rules:
+      - alert: HalflifeErrors
+        # Halflife counts every event it logs at ERROR level, and starts the
+        # counter at zero, so the first error after a restart is an increase
+        # too.
+        expr: increase(errors_total{job="halflife"}[15m]) > 0
+        for: 0m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Halflife logged errors"
+          description: "Halflife has logged {{ $value | humanize }} errors in the last 15 minutes. Check `docker logs halflife`."
