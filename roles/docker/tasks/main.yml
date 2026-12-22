@@ -14,7 +14,10 @@
 
 - name: Ensure Docker is installed
   package:
-    name: docker
+    name:
+      - docker
+      # BuildKit, which docker_image_build drives.
+      - docker-buildx
     state: present
 
 - name: Create the docker drop-in directory

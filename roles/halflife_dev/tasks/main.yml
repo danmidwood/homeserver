@@ -1,0 +1,63 @@
+- name: Create the directory the Halflife checkout lives in
+  ansible.builtin.file:
+    path: "{{ halflife_dev_checkout | dirname }}"
+    state: directory
+    owner: daniel
+    group: daniel
+    mode: '0755'
+
+- name: Clone Halflife
+  # Cloned once. From then on the checkout belongs to whoever is working in
+  # it, so work in progress is left alone.
+  ansible.builtin.git:
+    repo: git@github.com:danmidwood/halflife.git
+    dest: "{{ halflife_dev_checkout }}"
+    update: no
+    accept_hostkey: yes
+  become_user: daniel
+
+- name: Create the dev container's home directory
+  ansible.builtin.file:
+    path: "{{ halflife_dev_home }}"
+    state: directory
+    owner: daniel
+    group: daniel
+    mode: '0755'
+
+- name: Look up daniel's uid
+  ansible.builtin.getent:
+    database: passwd
+    key: daniel
+
+- name: Build the Halflife dev image
+  # Built once, as the checkout is cloned once; rebuilding after the
+  # Dockerfile changes is done by hand. The image's user takes daniel's uid, so
+  # files it writes to the checkout are owned by daniel.
+  community.docker.docker_image_build:
+    name: halflife-dev
+    tag: latest
+    path: "{{ halflife_dev_checkout }}/dev"
+    args:
+      UID: "{{ getent_passwd['daniel'][1] }}"
+
+- name: Create the Halflife dev container
+  # Created, not started: it runs only while it is being worked in. Interactive
+  # with a terminal, so a started container keeps its shell open and further
+  # shells join it with `docker exec`.
+  community.docker.docker_container:
+    name: halflife-dev
+    image: halflife-dev:latest
+    state: present
+    interactive: true
+    tty: true
+    restart_policy: "no"
+    volumes:
+      - "{{ halflife_dev_checkout }}:/work"
+      - "{{ halflife_dev_home }}:/home/dev"
+    comparisons:
+      volumes: strict
+    env:
+      GIT_AUTHOR_NAME: "{{ halflife_dev_git_name }}"
+      GIT_AUTHOR_EMAIL: "{{ halflife_dev_git_email }}"
+      GIT_COMMITTER_NAME: "{{ halflife_dev_git_name }}"
+      GIT_COMMITTER_EMAIL: "{{ halflife_dev_git_email }}"

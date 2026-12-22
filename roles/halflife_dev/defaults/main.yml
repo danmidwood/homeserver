@@ -1,0 +1,8 @@
+halflife_dev_checkout: /home/daniel/dev/halflife
+# The container's /home/dev: cargo's cache, build output, the local Postgres
+# data and Claude's login. On /mnt/storage, which has room for build output to
+# grow. Everything in it can be rebuilt or signed into again.
+halflife_dev_home: /mnt/storage/dev/halflife-home
+
+halflife_dev_git_name: Daniel Midwood
+halflife_dev_git_email: dan@danmidwood.com
