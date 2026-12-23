@@ -161,7 +161,7 @@ tests:
               mountpoint: /var
             exp_annotations:
               summary: "/var has under 15% free"
-              description: "/var on xps is at 10% free. A full /var stops Docker and journald writing, which takes the services down."
+              description: "/var on xps is at 10% free. A full /var stops journald writing and pacman upgrading."
       - eval_time: 61m
         alertname: DiskSpaceLow
         exp_alerts: []
@@ -457,7 +457,7 @@ tests:
               mountpoint: /var
             exp_annotations:
               summary: "/var has under 15% free"
-              description: "/var on xps is at 2% free. A full /var stops Docker and journald writing, which takes the services down."
+              description: "/var on xps is at 2% free. A full /var stops journald writing and pacman upgrading."
 
   # Pulling container images drops free space in a step, not a trend. A day
   # holding steady, a 3 GB upgrade, then steady again must not read as a disk

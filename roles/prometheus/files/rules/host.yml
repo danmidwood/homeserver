@@ -49,7 +49,7 @@ groups:
           severity: critical
         annotations:
           summary: "{{ $labels.mountpoint }} has under 15% free"
-          description: "{{ $labels.mountpoint }} on {{ $labels.instance }} is at {{ $value | humanizePercentage }} free. A full /var stops Docker and journald writing, which takes the services down."
+          description: "{{ $labels.mountpoint }} on {{ $labels.instance }} is at {{ $value | humanizePercentage }} free. A full /var stops journald writing and pacman upgrading."
 
       # The window is 24 hours, not six. Pulling container images drops free
       # space in a step, and a least-squares fit over six hours reads a single

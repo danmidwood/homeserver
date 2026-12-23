@@ -44,18 +44,19 @@
       # the two sockets actually used rather than the whole directory,
       # which would otherwise expose every other daemon's socket too.
       #
-      # /var/lib/docker looked like the same kind of unneeded grant —
+      # Docker's data root looked like the same kind of unneeded grant —
       # F4's original review said it fed only partition discovery — but
       # removing it broke container discovery outright: cAdvisor's Docker
       # factory reads
-      # /var/lib/docker/image/overlay2/layerdb/mounts/<id>/mount-id to
+      # <data-root>/image/overlay2/layerdb/mounts/<id>/mount-id to
       # resolve each container's read-write overlay2 layer, and without it
       # every one of the 17 running containers logged "failed to identify
       # the read-write layer ID" and cAdvisor reported only the machine
       # cgroup. This was caught by the series-count verification this
       # mount reduction requires, not by reasoning about what the metrics
       # need — reasoning said this mount was unnecessary and was wrong.
-      # It is restored read-only.
+      # It is restored read-only, at the same path as on the host, which is
+      # where Docker tells cAdvisor to look.
       #
       # Both sockets below are required too. cAdvisor's Docker container
       # factory registers itself through containerd, not through the
@@ -76,7 +77,7 @@
       # log check instead).
       - /var/run/docker.sock:/var/run/docker.sock:ro
       - /run/containerd/containerd.sock:/run/containerd/containerd.sock:ro
-      - /var/lib/docker/:/var/lib/docker:ro
+      - "{{ docker_data_root }}:{{ docker_data_root }}:ro"
       - /sys:/sys:ro
     devices:
       # cAdvisor reads OOM kill events from /dev/kmsg. Mounting the device

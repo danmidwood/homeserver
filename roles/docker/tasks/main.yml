@@ -20,6 +20,25 @@
       - docker-buildx
     state: present
 
+- name: Create the Docker configuration directory
+  ansible.builtin.file:
+    path: /etc/docker
+    state: directory
+    owner: root
+    group: root
+    mode: '0755'
+
+- name: Configure Docker
+  # Changing data-root starts Docker on an empty directory, so moving it means
+  # stopping Docker and copying the old one across first.
+  ansible.builtin.copy:
+    content: "{{ {'data-root': docker_data_root} | to_nice_json }}\n"
+    dest: /etc/docker/daemon.json
+    owner: root
+    group: root
+    mode: '0644'
+  notify: Restart Docker
+
 - name: Create the docker drop-in directory
   ansible.builtin.file:
     path: /etc/systemd/system/docker.service.d

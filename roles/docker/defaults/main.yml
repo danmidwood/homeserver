@@ -1,0 +1,4 @@
+# Images, containers and named volumes. On /mnt/storage, which has room for
+# them; /var is a 47 GB partition that pacman's cache and the journal also
+# need.
+docker_data_root: /mnt/storage/docker
