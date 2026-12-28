@@ -44,7 +44,7 @@
     state: started
     restart_policy: always
     volumes:
-      # Postgres 18 keeps PGDATA under /var/lib/postgresql/<major>/docker and
+      # Postgres keeps PGDATA under /var/lib/postgresql/<major>/docker and
       # asks for a single mount at /var/lib/postgresql.
       - "{{ halflife_config_dir }}/db-data:/var/lib/postgresql"
     env:

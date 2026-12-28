@@ -1,5 +1,5 @@
 vikunja_image: "vikunja/vikunja:2.9.1@sha256:16a1048ae97df4a591b5f58e7481445c96a1fbc66bf63c0d76533259612f200a"
-vikunja_postgres_image: "postgres:18-alpine@sha256:d3e1620b530c944afa6e887d22eb899824da68e19c52024bf98f5220c88a65b2"
+vikunja_postgres_image: "postgres:19-alpine@sha256:6b82e2d3451fb17269ec8993e3aaad8e02f8d729c8c207a0a3cb83a3e938b6b8"
 
 vikunja_config_dir: /mnt/storage/config/vikunja
 vikunja_url: "https://tasks.home.danmidwood.com"
